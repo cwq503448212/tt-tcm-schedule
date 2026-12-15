@@ -1,0 +1,119 @@
+<!--pages/index/index.wxml-->
+<view class="page">
+  <!-- 顶部月份切换 -->
+  <view class="bar">
+    <view class="bar-left">
+      <view class="nav-btn" bindtap="onPrevMonth">‹</view>
+      <picker mode="date" fields="month" value="{{month}}" bindchange="onPickMonth">
+        <view class="month-text">{{monthTitle}}</view>
+      </picker>
+      <view class="nav-btn" bindtap="onNextMonth">›</view>
+    </view>
+    <view class="bar-right">
+      <view class="tool-btn" bindtap="onToday">本月</view>
+      <view class="tool-btn" bindtap="openStats">统计</view>
+      <view class="tool-btn" bindtap="onReload">刷新</view>
+    </view>
+  </view>
+
+  <!-- 符号字典 -->
+  <view class="legend">
+    <view class="legend-item" wx:for="{{legend}}" wx:key="code">
+      <text class="legend-sym {{item.cls}}">{{item.display}}</text>
+      <text class="legend-label">{{item.label}}</text>
+    </view>
+  </view>
+
+  <view class="error-bar" wx:if="{{errorMsg}}">{{errorMsg}}</view>
+
+  <!-- 排班表格：横向 + 竖向滚动，表头吸顶、姓名列吸附左侧 -->
+  <scroll-view class="board" scroll-x="{{true}}" scroll-y="{{true}}" enhanced="{{true}}" show-scrollbar="{{false}}">
+    <view class="board-inner">
+      <view class="week" wx:for="{{weeks}}" wx:for-item="week" wx:key="idx">
+        <view class="week-head">
+          <text class="week-title">第{{week.no}}周 · {{week.title}}</text>
+          <text class="week-cross" wx:if="{{week.crossTip}}">{{week.crossTip}}</text>
+        </view>
+
+        <view class="tr">
+          <view class="td name-cell head-name">
+            <view class="h-half">日期</view>
+            <view class="h-half h-half-b">姓名</view>
+          </view>
+          <view class="td day-cell head-day {{day.weekend ? 'is-weekend' : ''}} {{day.inMonth ? '' : 'is-out'}} {{day.today ? 'is-today' : ''}}"
+                wx:for="{{week.days}}" wx:for-item="day" wx:key="date">
+            <view class="h-half">{{day.md}}</view>
+            <view class="h-half h-half-b">{{day.weekday}}</view>
+          </view>
+        </view>
+
+        <view class="tr" wx:for="{{week.rows}}" wx:for-item="row" wx:key="name">
+          <view class="td name-cell">
+            <text class="doctor-name">{{row.name}}</text>
+          </view>
+          <view class="td day-cell cell {{cell.weekend ? 'is-weekend' : ''}} {{cell.inMonth ? '' : 'is-out'}} {{cell.today ? 'is-today' : ''}}"
+                wx:for="{{row.cells}}" wx:for-item="cell" wx:key="date"
+                data-week="{{week.idx}}" data-row="{{row.idx}}" data-col="{{index}}"
+                bindtap="onTapCell">
+            <text class="cell-text {{cell.cls}} {{cell.size}}">{{cell.text}}</text>
+          </view>
+        </view>
+      </view>
+
+      <view class="empty-hint" wx:if="{{emptyHint && !loading}}">本月还没有排班，点击任意单元格开始录入</view>
+      <view class="foot-tip" wx:if="{{lastUpdateText}}">{{lastUpdateText}}</view>
+      <view class="board-bottom"></view>
+    </view>
+  </scroll-view>
+
+  <!-- 单元格弹窗：释义 + 输入 -->
+  <view class="mask" wx:if="{{panel.show}}" bindtap="closePanel"></view>
+  <view class="panel" wx:if="{{panel.show}}">
+    <view class="panel-head">
+      <view class="panel-title">{{panel.title}}</view>
+      <view class="panel-close" bindtap="closePanel">×</view>
+    </view>
+
+    <view class="panel-desc {{panel.descError ? 'is-error' : ''}}">{{panel.desc}}</view>
+    <view class="panel-note" wx:if="{{panel.note}}">{{panel.note}}</view>
+
+    <input class="panel-input" value="{{panel.input}}" focus="{{panel.focus}}" placeholder="输入 门、门/休、门值、/、进修"
+           placeholder-class="panel-input-ph" confirm-type="done" bindinput="onInput" bindconfirm="onSave" />
+
+    <view class="panel-tip">点一次＝全天，再点一次＝上午/下午；也可以直接输入，如 门/休、门值、老年休、/</view>
+
+    <view class="chips">
+      <view class="chip {{item.cls}}" wx:for="{{chips}}" wx:key="code" data-code="{{item.code}}" bindtap="onPickSymbol">{{item.display}}</view>
+    </view>
+
+    <view class="panel-actions">
+      <view class="btn btn-ghost" bindtap="onClear">清空</view>
+      <view class="btn" bindtap="closePanel">取消</view>
+      <view class="btn btn-primary {{panel.saving ? 'is-disabled' : ''}}" bindtap="onSave">{{panel.saving ? '保存中…' : '保存'}}</view>
+    </view>
+  </view>
+
+  <!-- 月度统计 -->
+  <view class="mask" wx:if="{{statsShow}}" bindtap="closeStats"></view>
+  <view class="panel stats-panel" wx:if="{{statsShow}}">
+    <view class="panel-head">
+      <view class="panel-title">{{statsTitle}}</view>
+      <view class="panel-close" bindtap="closeStats">×</view>
+    </view>
+    <scroll-view class="stats-body" scroll-y="{{true}}">
+      <view class="stat-row" wx:for="{{statsRows}}" wx:for-item="row" wx:key="name">
+        <view class="stat-name">{{row.name}}</view>
+        <view class="stat-items">
+          <text class="stat-item" wx:for="{{row.items}}" wx:for-item="item" wx:key="code">
+            <text class="stat-sym {{item.cls}}">{{item.display}}</text>{{item.days}} 天
+          </text>
+          <text class="stat-empty" wx:if="{{!row.items.length}}">本月无排班</text>
+        </view>
+        <view class="stat-total" wx:if="{{row.items.length}}">共 {{row.totalText}} 天</view>
+      </view>
+    </scroll-view>
+    <view class="panel-actions">
+      <view class="btn btn-primary" bindtap="closeStats">关闭</view>
+    </view>
+  </view>
+</view>
