@@ -6,7 +6,7 @@
     "backgroundColor": "#FFFFFF",
     "backgroundTextStyle": "light",
     "navigationBarBackgroundColor": "#FFFFFF",
-    "navigationBarTitleText": "科室排班表",
+    "navigationBarTitleText": "消化内科排班(内部)",
     "navigationBarTextStyle": "black"
   },
   "sitemapLocation": "sitemap.json",

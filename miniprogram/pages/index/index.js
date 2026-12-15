@@ -46,6 +46,7 @@ Page({
     doctorOptions: ["全部医生"].concat(DOCTORS),
     doctorIndex: 0,
     legend: SYMBOLS.map((s) => ({ code: s.code, display: s.display, label: s.label, cls: s.cls })),
+    legendShow: false,
     chips: SYMBOLS.map((s) => ({ code: s.code, display: s.display, cls: s.cls })),
     panel: {
       show: false,
@@ -314,6 +315,14 @@ Page({
     } else {
       delete dayData[doctor];
     }
+  },
+
+  openLegend() {
+    this.setData({ legendShow: true });
+  },
+
+  closeLegend() {
+    this.setData({ legendShow: false });
   },
 
   openStats() {
