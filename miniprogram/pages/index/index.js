@@ -41,7 +41,10 @@ Page({
     loading: false,
     errorMsg: "",
     emptyHint: false,
+    emptyText: "",
     lastUpdateText: "",
+    doctorOptions: ["全部医生"].concat(DOCTORS),
+    doctorIndex: 0,
     legend: SYMBOLS.map((s) => ({ code: s.code, display: s.display, label: s.label, cls: s.cls })),
     chips: SYMBOLS.map((s) => ({ code: s.code, display: s.display, cls: s.cls })),
     panel: {
@@ -77,6 +80,7 @@ Page({
 
   loadMonth(month) {
     const weeks = buildWeeks(month, todayKey());
+    this.baseWeeks = weeks;
     const months = [];
     weeks.forEach((w) => {
       w.days.forEach((d) => {
@@ -93,12 +97,12 @@ Page({
         Object.keys(this.daysMap).forEach((key) => {
           this.monthMeta[key] = this.daysMap[key] || {};
         });
-        this.render(weeks);
+        this.render();
         this.setData({ loading: false });
       })
       .catch((err) => {
         this.daysMap = {};
-        this.render(weeks);
+        this.render();
         this.setData({ loading: false, errorMsg: this.friendlyError(err) });
       });
   },
@@ -114,8 +118,8 @@ Page({
     return `加载失败：${msg}`;
   },
 
-  render(weeks) {
-    const weeks_ = buildRows(weeks, this.daysMap, DOCTORS);
+  render() {
+    const weeks_ = buildRows(this.baseWeeks || [], this.daysMap, this.visibleDoctors());
     let hasAny = false;
     weeks_.forEach((w) => {
       w.rows.forEach((row) => {
@@ -131,6 +135,7 @@ Page({
     this.setData({
       weeks: weeks_,
       emptyHint: !hasAny,
+      emptyText: this.data.doctorIndex > 0 ? `${DOCTORS[this.data.doctorIndex - 1]}本月还没有排班` : "本月还没有排班，点击任意单元格开始录入",
       lastUpdateText: time ? `本月最后修改 ${time}` : "",
     });
   },
@@ -151,6 +156,25 @@ Page({
 
   onToday() {
     this.setMonth(currentMonthKey());
+  },
+
+  /** 当前筛选下要展示的医生名单 */
+  visibleDoctors() {
+    const idx = this.data.doctorIndex;
+    return idx > 0 ? [DOCTORS[idx - 1]] : DOCTORS;
+  },
+
+  onPickDoctor(e) {
+    const idx = Number(e.detail.value) || 0;
+    if (idx === this.data.doctorIndex) return;
+    this.setData({ doctorIndex: idx });
+    this.render();
+  },
+
+  onClearDoctor() {
+    if (this.data.doctorIndex === 0) return;
+    this.setData({ doctorIndex: 0 });
+    this.render();
   },
 
   onReload() {

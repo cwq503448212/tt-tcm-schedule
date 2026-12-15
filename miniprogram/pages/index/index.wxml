@@ -16,6 +16,18 @@
     </view>
   </view>
 
+  <!-- 按医生筛选 -->
+  <view class="filter-bar">
+    <picker mode="selector" range="{{doctorOptions}}" value="{{doctorIndex}}" bindchange="onPickDoctor">
+      <view class="filter-chip {{doctorIndex > 0 ? 'is-active' : ''}}">
+        <text class="filter-label">医生</text>
+        <text class="filter-value">{{doctorOptions[doctorIndex]}}</text>
+        <text class="filter-arrow">▾</text>
+      </view>
+    </picker>
+    <view class="filter-clear" wx:if="{{doctorIndex > 0}}" bindtap="onClearDoctor">显示全部</view>
+  </view>
+
   <!-- 符号字典 -->
   <view class="legend">
     <view class="legend-item" wx:for="{{legend}}" wx:key="code">
@@ -60,7 +72,7 @@
         </view>
       </view>
 
-      <view class="empty-hint" wx:if="{{emptyHint && !loading}}">本月还没有排班，点击任意单元格开始录入</view>
+      <view class="empty-hint" wx:if="{{emptyHint && !loading}}">{{emptyText}}</view>
       <view class="foot-tip" wx:if="{{lastUpdateText}}">{{lastUpdateText}}</view>
       <view class="board-bottom"></view>
     </view>
