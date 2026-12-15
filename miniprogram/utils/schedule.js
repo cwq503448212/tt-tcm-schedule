@@ -81,7 +81,7 @@ function shiftMonth(monthKey, delta) {
 
 /**
  * 把一个月按自然周（周一~周日）切分，首尾会包含相邻月份的日期
- * @returns [{ idx, no, title, weekdayRange, crossMonth, crossTip, days: [{ date, md, weekday, weekend, inMonth, today }] }]
+ * @returns [{ idx, no, title, weekdayRange, crossMonth, crossTip, days: [{ date, md, weekday, inMonth, today }] }]
  */
 function buildWeeks(monthKey, today) {
   const { year, month } = parseMonthKey(monthKey);
@@ -105,7 +105,6 @@ function buildWeeks(monthKey, today) {
         month: mk,
         md: `${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`,
         weekday: WEEKDAY[d.getDay()],
-        weekend: d.getDay() === 0 || d.getDay() === 6,
         inMonth: mk === monthKey,
         today: key === today_,
       });
@@ -265,7 +264,6 @@ function buildRows(weeks, dataByMonth, doctors) {
           text: formatted.text,
           cls: formatted.cls,
           size: formatted.size,
-          weekend: day.weekend,
           inMonth: day.inMonth,
           today: day.today,
           rowIdx,

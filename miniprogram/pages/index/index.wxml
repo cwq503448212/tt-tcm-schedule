@@ -76,7 +76,7 @@
             <view class="h-half">日期</view>
             <view class="h-half h-half-b">姓名</view>
           </view>
-          <view class="td day-cell head-day {{day.weekend ? 'is-weekend' : ''}} {{day.inMonth ? '' : 'is-out'}} {{day.today ? 'is-today' : ''}}"
+          <view class="td day-cell head-day {{day.inMonth ? '' : 'is-out'}} {{day.today ? 'is-today' : ''}}"
                 wx:for="{{week.days}}" wx:for-item="day" wx:key="date">
             <view class="h-half">{{day.md}}</view>
             <view class="h-half h-half-b">{{day.weekday}}</view>
@@ -87,7 +87,7 @@
           <view class="td name-cell">
             <text class="doctor-name">{{row.name}}</text>
           </view>
-          <view class="td day-cell cell {{cell.weekend ? 'is-weekend' : ''}} {{cell.inMonth ? '' : 'is-out'}} {{cell.today ? 'is-today' : ''}}"
+          <view class="td day-cell cell {{cell.inMonth ? '' : 'is-out'}} {{cell.today ? 'is-today' : ''}}"
                 wx:for="{{row.cells}}" wx:for-item="cell" wx:key="date"
                 data-week="{{week.idx}}" data-row="{{row.idx}}" data-col="{{index}}"
                 bindtap="onTapCell">

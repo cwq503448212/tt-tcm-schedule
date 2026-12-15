@@ -300,10 +300,6 @@ page {
   background: #e6ebf2;
 }
 
-.head-day.is-weekend {
-  background: #e4eaf1;
-}
-
 .h-half {
   font-size: 22rpx;
   line-height: 41rpx;
@@ -381,10 +377,6 @@ page {
 }
 
 /* 状态样式 */
-.is-weekend {
-  background: #fafbfd;
-}
-
 .is-out {
   background: #f7f8fa;
   color: #c7cbd1;
