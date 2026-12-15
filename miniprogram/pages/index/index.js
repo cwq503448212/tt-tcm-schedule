@@ -36,6 +36,8 @@ function formatTime(value) {
 
 Page({
   data: {
+    statusBarHeight: 20,
+    navBarHeight: 44,
     month: "",
     monthTitle: "",
     weeks: [],
@@ -73,9 +75,24 @@ Page({
   },
 
   onLoad() {
+    this.initNavBar();
     this.daysMap = {};
     this.monthMeta = {};
     this.setMonth(currentMonthKey());
+  },
+
+  /** 自定义标题栏：状态栏高度 + 与右上角胶囊对齐的导航栏高度 */
+  initNavBar() {
+    const info = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
+    const statusBarHeight = info.statusBarHeight || 20;
+    let navBarHeight = 44;
+    if (wx.getMenuButtonBoundingClientRect) {
+      const menu = wx.getMenuButtonBoundingClientRect();
+      if (menu && menu.height) {
+        navBarHeight = (menu.top - statusBarHeight) * 2 + menu.height;
+      }
+    }
+    this.setData({ statusBarHeight, navBarHeight });
   },
 
   setMonth(month) {

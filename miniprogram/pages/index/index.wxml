@@ -1,5 +1,10 @@
 <!--pages/index/index.wxml-->
 <view class="page">
+  <!-- 自定义标题栏（原生导航栏标题无法调字号，只能自绘） -->
+  <view class="nav" style="padding-top:{{statusBarHeight}}px; height:{{navBarHeight}}px;">
+    <text class="nav-title">消化内科排班(内部)</text>
+  </view>
+
   <!-- 顶部月份切换 -->
   <view class="bar">
     <view class="bar-left">
