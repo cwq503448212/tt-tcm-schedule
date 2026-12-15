@@ -1,6 +1,6 @@
 # 科室医生排班表（微信小程序 + 云开发）
 
-按「月」展示医生排班，一个月一条数据库记录；按自然周（周一~周日）拆成多张表格，表头吸顶、姓名列吸附左侧、可横向滑动。
+按「科室 + 月」展示医生排班，一个科室一个月一条数据库记录；按自然周（周一~周日）拆成多张表格，表头吸顶、姓名列吸附左侧、可横向滑动。
 
 ## 目录结构
 
@@ -8,7 +8,7 @@
 miniprogram/
   app.js                    云开发初始化（自动使用当前环境）
   pages/index/              排班表页面（唯一的业务页面）
-  utils/schedule.js         医生名单、符号字典、周切分、输入解析、统计
+  utils/schedule.js         科室与医生名单、符号字典、周切分、输入解析、统计
 cloudfunctions/
   schedule/                 排班读写云函数（getMonths / setCell）
 ```
@@ -37,13 +37,19 @@ tcb fn deploy schedule -e long-cow-d4gxpxb2ae6d182ed --dir cloudfunctions/schedu
 数据库集合 `schedules` 会在第一次保存排班时自动创建（云函数里会兜底建集合），正常不需要手工建。
 
 
-## 修改医生名单
+## 修改科室与医生名单
 
-编辑 `miniprogram/utils/schedule.js` 顶部的 `DOCTORS` 数组，保存后重新编译即可，顺序即表格行顺序。
+编辑 `miniprogram/utils/schedule.js` 顶部的 `DEPARTMENTS` 数组：每个科室有自己的 `id`、名称和医生名单，`doctors` 为空表示该科室还没配置医生（表格只显示日期，没有医生行）。医生顺序即表格行顺序。
 
 ```js
-const DOCTORS = ["杨铭", "王一博", "许鑫", "王琼琼", "金钦毅", "郑普宇", "袁菁"];
+const DEPARTMENTS = [
+  { id: "digest", name: "消化内科", doctors: ["杨铭", "王一博", "许鑫", "王琼琼", "金钦毅", "郑普宇", "袁菁"] },
+  { id: "cardio", name: "心血管内科", doctors: [] },
+  // ...
+];
 ```
+
+科室 `id` 同时是数据库文档前缀（`digest_2026-12`），改名可以，改 `id` 会让旧排班对不上。
 
 ## 符号字典
 
@@ -65,11 +71,12 @@ const DOCTORS = ["杨铭", "王一博", "许鑫", "王琼琼", "金钦毅", "郑
 
 ## 数据模型
 
-集合 `schedules`，**一个月一条记录**，`_id` 就是月份 `2026-12`：
+集合 `schedules`，**一个科室一个月一条记录**，`_id` 是「科室 id_月份」：
 
 ```json
 {
-  "_id": "2026-12",
+  "_id": "digest_2026-12",
+  "dept": "digest",
   "month": "2026-12",
   "days": {
     "2026-12-21": { "杨铭": "门/门", "王一博": "休/休" },
@@ -80,6 +87,8 @@ const DOCTORS = ["杨铭", "王一博", "许鑫", "王琼琼", "金钦毅", "郑
 }
 ```
 
+- 不同科室各存各的记录，互不影响。
+- 改造前的旧记录 `_id` 是纯月份（`2026-12`），读取默认科室（`digest`）时会自动命中旧记录，保存时也写回原文档，不需要手工迁移。
 - 按「日期 + 医生」存单格，保存时只更新这一格，多人同时编辑不同格子不会互相覆盖。
 - 周按自然周切分，首尾会显示相邻月份的日期（灰色）；在跨月格子上保存会写入该日期所属月份的记录。
 
@@ -87,5 +96,5 @@ const DOCTORS = ["杨铭", "王一博", "许鑫", "王琼琼", "金钦毅", "郑
 
 `cloudfunctions/schedule`：
 
-- `{ action: "getMonths", months: ["2026-11", "2026-12"] }` → 返回这些月份的排班数据。
-- `{ action: "setCell", month, date, doctor, value }` → 单格写入，`value` 为空表示清空。
+- `{ action: "getMonths", dept: "digest", months: ["2026-11", "2026-12"] }` → 返回该科室这些月份的排班数据。
+- `{ action: "setCell", dept, month, date, doctor, value }` → 单格写入，`value` 为空表示清空。

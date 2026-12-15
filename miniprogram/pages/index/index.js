@@ -1,5 +1,6 @@
 const {
-  DOCTORS,
+  DEPARTMENTS,
+  DEFAULT_DEPT,
   SYMBOLS,
   buildWeeks,
   buildRows,
@@ -43,7 +44,10 @@ Page({
     emptyHint: false,
     emptyText: "",
     lastUpdateText: "",
-    doctorOptions: ["全部医生"].concat(DOCTORS),
+    deptOptions: DEPARTMENTS.map((d) => d.name),
+    deptIndex: 0,
+    deptId: DEFAULT_DEPT,
+    doctorOptions: ["全部医生"].concat(DEPARTMENTS[0].doctors),
     doctorIndex: 0,
     legend: SYMBOLS.map((s) => ({ code: s.code, display: s.display, label: s.label, cls: s.cls })),
     legendShow: false,
@@ -91,7 +95,7 @@ Page({
 
     this.setData({ loading: true, errorMsg: "" });
 
-    return callSchedule({ action: "getMonths", months })
+    return callSchedule({ action: "getMonths", dept: this.data.deptId, months })
       .then((data) => {
         this.daysMap = data || {};
         this.monthMeta = {};
@@ -133,10 +137,20 @@ Page({
     const meta = this.monthMeta[this.data.month];
     const time = meta ? formatTime(meta.updatedAt) : "";
 
+    const doctors = this.currentDoctors();
+    let emptyText;
+    if (!doctors.length) {
+      emptyText = `「${DEPARTMENTS[this.data.deptIndex].name}」还没有配置医生名单`;
+    } else if (this.data.doctorIndex > 0) {
+      emptyText = `${doctors[this.data.doctorIndex - 1]}本月还没有排班`;
+    } else {
+      emptyText = "本月还没有排班，点击任意单元格开始录入";
+    }
+
     this.setData({
       weeks: weeks_,
       emptyHint: !hasAny,
-      emptyText: this.data.doctorIndex > 0 ? `${DOCTORS[this.data.doctorIndex - 1]}本月还没有排班` : "本月还没有排班，点击任意单元格开始录入",
+      emptyText,
       lastUpdateText: time ? `本月最后修改 ${time}` : "",
     });
   },
@@ -159,10 +173,34 @@ Page({
     this.setMonth(currentMonthKey());
   },
 
+  /** 当前科室的医生名单 */
+  currentDoctors() {
+    const dept = DEPARTMENTS[this.data.deptIndex] || DEPARTMENTS[0];
+    return dept.doctors;
+  },
+
   /** 当前筛选下要展示的医生名单 */
   visibleDoctors() {
     const idx = this.data.doctorIndex;
-    return idx > 0 ? [DOCTORS[idx - 1]] : DOCTORS;
+    const doctors = this.currentDoctors();
+    return idx > 0 && doctors[idx - 1] ? [doctors[idx - 1]] : doctors;
+  },
+
+  onPickDept(e) {
+    const idx = Number(e.detail.value) || 0;
+    if (idx === this.data.deptIndex) return;
+    const dept = DEPARTMENTS[idx];
+    this.setData({
+      deptIndex: idx,
+      deptId: dept.id,
+      doctorIndex: 0,
+      doctorOptions: ["全部医生"].concat(dept.doctors),
+    });
+    // 先清掉上一个科室的数据，避免加载期间显示串科
+    this.daysMap = {};
+    this.monthMeta = {};
+    this.render();
+    this.loadMonth(this.data.month);
   },
 
   onPickDoctor(e) {
@@ -278,6 +316,7 @@ Page({
 
     callSchedule({
       action: "setCell",
+      dept: this.data.deptId,
       month: panel.date.slice(0, 7),
       date: panel.date,
       doctor: panel.doctor,
@@ -329,8 +368,8 @@ Page({
     const month = this.data.month;
     this.setData({
       statsShow: true,
-      statsTitle: `${monthTitle(month)} 统计`,
-      statsRows: computeStats(month, this.daysMap, DOCTORS),
+      statsTitle: `${DEPARTMENTS[this.data.deptIndex].name} · ${monthTitle(month)} 统计`,
+      statsRows: computeStats(month, this.daysMap, this.currentDoctors()),
     });
   },
 

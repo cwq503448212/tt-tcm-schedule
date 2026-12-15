@@ -1,11 +1,25 @@
 /**
  * 排班表公共配置与工具
- * - 医生名单、符号字典写死在这里，改名单改 DOCTORS 后重新编译即可
+ * - 科室与各科室的医生名单写死在这里，改名单改 DEPARTMENTS 后重新编译即可
  * - 单元格存储格式：上午/下午 两段，用 "/" 分隔，例如 "门/休"、"门/门"、"补休/补休"
  */
 
-// 医生名单（顺序即表格行顺序）
-const DOCTORS = ["杨铭", "王一博", "许鑫", "王琼琼", "金钦毅", "郑普宇", "袁菁"];
+// 科室列表：doctors 为空表示该科室还没配置医生，表格只有日期没有医生行
+const DEPARTMENTS = [
+  { id: "digest", name: "消化内科", doctors: ["杨铭", "王一博", "许鑫", "王琼琼", "金钦毅", "郑普宇", "袁菁"] },
+  { id: "cardio", name: "心血管内科", doctors: [] },
+  { id: "resp", name: "呼吸内科", doctors: [] },
+  { id: "neuro", name: "神经内科", doctors: [] },
+  { id: "surgery", name: "普通外科", doctors: [] },
+  { id: "ortho", name: "骨科", doctors: [] },
+  { id: "pediatrics", name: "儿科", doctors: [] },
+];
+
+// 默认科室（老数据都挂在默认科室下）
+const DEFAULT_DEPT = DEPARTMENTS[0].id;
+
+// 默认科室的医生名单，顺序即表格行顺序
+const DOCTORS = DEPARTMENTS[0].doctors;
 
 // 符号字典：code 为存储值，display 为展示值，label 为释义
 const SYMBOLS = [
@@ -307,6 +321,8 @@ function computeStats(monthKey, dataByMonth, doctors) {
 }
 
 module.exports = {
+  DEPARTMENTS,
+  DEFAULT_DEPT,
   DOCTORS,
   SYMBOLS,
   WEEKDAY,

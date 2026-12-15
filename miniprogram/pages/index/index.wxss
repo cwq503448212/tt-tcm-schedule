@@ -73,6 +73,10 @@ page {
   border-bottom: 1rpx solid #ebeef5;
 }
 
+.filter-dept {
+  margin-right: 12rpx;
+}
+
 .filter-chip {
   display: flex;
   align-items: center;
@@ -616,6 +620,13 @@ page {
 .stat-empty {
   font-size: 22rpx;
   color: #c0c4cc;
+}
+
+.stats-empty {
+  padding: 40rpx 0;
+  text-align: center;
+  font-size: 24rpx;
+  color: #9ca3af;
 }
 
 .stat-total {

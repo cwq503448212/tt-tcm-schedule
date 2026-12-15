@@ -17,8 +17,15 @@
     </view>
   </view>
 
-  <!-- 按医生筛选 -->
+  <!-- 按科室 / 医生筛选 -->
   <view class="filter-bar">
+    <picker class="filter-dept" mode="selector" range="{{deptOptions}}" value="{{deptIndex}}" bindchange="onPickDept">
+      <view class="filter-chip">
+        <text class="filter-label">科室</text>
+        <text class="filter-value">{{deptOptions[deptIndex]}}</text>
+        <text class="filter-arrow">▾</text>
+      </view>
+    </picker>
     <picker mode="selector" range="{{doctorOptions}}" value="{{doctorIndex}}" bindchange="onPickDoctor">
       <view class="filter-chip {{doctorIndex > 0 ? 'is-active' : ''}}">
         <text class="filter-label">医生</text>
@@ -125,6 +132,7 @@
       <view class="panel-close" bindtap="closeStats">×</view>
     </view>
     <scroll-view class="stats-body" scroll-y="{{true}}">
+      <view class="stats-empty" wx:if="{{!statsRows.length}}">该科室还没有配置医生名单</view>
       <view class="stat-row" wx:for="{{statsRows}}" wx:for-item="row" wx:key="name">
         <view class="stat-name">{{row.name}}</view>
         <view class="stat-items">
