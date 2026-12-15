@@ -150,7 +150,7 @@ function clsOf(segments) {
 
 /**
  * 把存储值转成展示内容
- * @returns { text, cls, size }  size: lg 单字 / md 两字 / sm 三字以上
+ * @returns { text, cls, size }  size: lg 单字 / md 两字 / md3 三字 / sm 四字 / xs 五字
  */
 function formatCell(value) {
   if (!value) {
@@ -166,7 +166,8 @@ function formatCell(value) {
   let size = "lg";
   if (text.length === 2) size = "md";
   else if (text.length === 3) size = "md3";
-  else if (text.length > 3) size = "sm";
+  else if (text.length === 4) size = "sm";
+  else if (text.length > 4) size = "xs";
   return { text, cls: clsOf(segments), size };
 }
 

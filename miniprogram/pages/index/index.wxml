@@ -18,6 +18,7 @@
       <view class="tool-btn" bindtap="onToday">本月</view>
       <view class="tool-btn" bindtap="openStats">统计</view>
       <view class="tool-btn" bindtap="onReload">刷新</view>
+      <view class="tool-btn" bindtap="onExport">导出</view>
       <view class="help-btn" bindtap="openLegend">？</view>
     </view>
   </view>
@@ -153,4 +154,7 @@
       <view class="btn btn-primary" bindtap="closeStats">关闭</view>
     </view>
   </view>
+
+  <!-- 导出图片用的离屏画布（不展示，仅绘制后导出） -->
+  <canvas type="2d" id="export-canvas" class="export-canvas" style="{{exportStyle}}"></canvas>
 </view>
