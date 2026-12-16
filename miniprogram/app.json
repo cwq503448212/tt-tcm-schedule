@@ -1,6 +1,8 @@
 {
   "pages": [
-    "pages/index/index"
+    "pages/apply/apply",
+    "pages/index/index",
+    "pages/review/review"
   ],
   "window": {
     "backgroundColor": "#FFFFFF",

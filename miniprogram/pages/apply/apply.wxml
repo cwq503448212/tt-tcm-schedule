@@ -1,0 +1,84 @@
+<!--pages/apply/apply.wxml-->
+<view class="page">
+  <view class="nav" style="padding-top:{{statusBarHeight}}px; height:{{navBarHeight}}px;">
+    <text class="nav-title">排班权限</text>
+  </view>
+
+  <scroll-view class="body" scroll-y="{{true}}">
+    <!-- 校验中 -->
+    <view class="checking" wx:if="{{loading}}">
+      <view class="checking-dot"></view>
+      <text class="checking-text">正在校验身份…</text>
+    </view>
+
+    <block wx:else>
+      <view class="error-bar" wx:if="{{errorMsg}}">{{errorMsg}}</view>
+
+      <view class="card">
+        <view class="status-line">
+          <view class="dot dot-{{status}}"></view>
+          <text class="status-title">{{statusTitle}}</text>
+        </view>
+        <view class="status-desc">{{statusDesc}}</view>
+
+        <!-- pending：展示已提交信息，只能等待 / 刷新 -->
+        <block wx:if="{{status === 'pending'}}">
+          <view class="info">
+            <view class="info-row">
+              <text class="info-k">姓名</text>
+              <text class="info-v">{{auth.name}}</text>
+            </view>
+            <view class="info-row" wx:if="{{auth.note}}">
+              <text class="info-k">科室 / 备注</text>
+              <text class="info-v">{{auth.note}}</text>
+            </view>
+            <view class="info-row" wx:if="{{appliedText}}">
+              <text class="info-k">提交时间</text>
+              <text class="info-v">{{appliedText}}</text>
+            </view>
+          </view>
+          <view class="actions">
+            <view class="btn btn-primary" bindtap="onRefresh">刷新状态</view>
+          </view>
+        </block>
+
+        <!-- none / rejected：申请表单 -->
+        <block wx:else>
+          <view class="reject-box" wx:if="{{status === 'rejected'}}">
+            <text class="reject-title">驳回原因</text>
+            <text class="reject-text">{{auth.rejectReason || '管理员未填写原因'}}</text>
+          </view>
+
+          <view class="field">
+            <text class="field-label">姓名<text class="req">*</text></text>
+            <input class="field-input" value="{{name}}" maxlength="12" placeholder="请填写真实姓名，便于管理员核对"
+                   placeholder-class="field-ph" confirm-type="done" bindinput="onInputName" />
+          </view>
+          <view class="field">
+            <text class="field-label">科室 / 备注</text>
+            <input class="field-input" value="{{note}}" maxlength="30" placeholder="选填，如 消化内科"
+                   placeholder-class="field-ph" confirm-type="done" bindinput="onInputNote" />
+          </view>
+
+          <view class="actions">
+            <view class="btn btn-primary {{submitting ? 'is-disabled' : ''}}" bindtap="onSubmit">
+              {{submitting ? '提交中…' : (status === 'rejected' ? '重新提交申请' : '提交申请')}}
+            </view>
+          </view>
+        </block>
+      </view>
+
+      <!-- 身份标识：首次开通时把 openid 报给管理员手动入库 -->
+      <view class="openid-box" wx:if="{{auth && auth.openid}}">
+        <view class="openid-head">
+          <text class="openid-label">我的身份标识（openid）</text>
+          <text class="openid-copy" bindtap="onCopyOpenid">复制</text>
+        </view>
+        <text class="openid-value" selectable="{{true}}">{{auth.openid}}</text>
+        <view class="openid-tip">首次开通需管理员把你的 openid 加入白名单，可直接把上面的标识发给管理员</view>
+      </view>
+
+      <view class="foot">仅限科室内部人员使用 · 提交后由管理员审核</view>
+    </block>
+  </scroll-view>
+</view>

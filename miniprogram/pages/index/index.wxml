@@ -40,6 +40,7 @@
       </view>
     </picker>
     <view class="filter-clear" wx:if="{{doctorIndex > 0}}" bindtap="onClearDoctor">显示全部</view>
+    <view class="filter-audit" bindtap="onOpenReview">审核</view>
   </view>
 
   <!-- 符号字典（点问号展开） -->

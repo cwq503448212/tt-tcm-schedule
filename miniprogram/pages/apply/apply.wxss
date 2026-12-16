@@ -1,0 +1,291 @@
+/**pages/apply/apply.wxss**/
+
+page {
+  height: 100vh;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: #ffffff;
+  font-family: -apple-system, "PingFang SC", "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+/* 自定义标题栏 */
+.nav {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 28rpx;
+  background: #ffffff;
+}
+
+.nav-title {
+  font-size: 40rpx;
+  font-weight: 700;
+  color: #111827;
+  text-align: center;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  padding: 20rpx 28rpx 0;
+  box-sizing: border-box;
+}
+
+/* 校验中 */
+.checking {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 160rpx;
+}
+
+.checking-dot {
+  width: 48rpx;
+  height: 48rpx;
+  border-radius: 50%;
+  border: 4rpx solid #dbeafe;
+  border-top-color: #2563eb;
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.checking-text {
+  margin-top: 22rpx;
+  font-size: 24rpx;
+  color: #9ca3af;
+}
+
+.error-bar {
+  margin-bottom: 18rpx;
+  padding: 12rpx 20rpx;
+  background: #fef2f2;
+  color: #dc2626;
+  font-size: 22rpx;
+  line-height: 34rpx;
+  border-radius: 10rpx;
+}
+
+/* 状态卡片 */
+.card {
+  background: #ffffff;
+  border: 1rpx solid #ebeef5;
+  border-radius: 18rpx;
+  padding: 28rpx 26rpx;
+}
+
+.status-line {
+  display: flex;
+  align-items: center;
+}
+
+.dot {
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 50%;
+  margin-right: 12rpx;
+  background: #9ca3af;
+}
+
+.dot-none {
+  background: #2563eb;
+}
+
+.dot-pending {
+  background: #f59e0b;
+}
+
+.dot-rejected {
+  background: #dc2626;
+}
+
+.status-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #111827;
+}
+
+.status-desc {
+  margin-top: 12rpx;
+  font-size: 24rpx;
+  line-height: 38rpx;
+  color: #6b7280;
+}
+
+/* pending 信息 */
+.info {
+  margin-top: 22rpx;
+  background: #f7f8fa;
+  border-radius: 12rpx;
+  padding: 6rpx 20rpx;
+}
+
+.info-row {
+  display: flex;
+  align-items: center;
+  padding: 16rpx 0;
+  border-bottom: 1rpx solid #eef1f5;
+}
+
+.info-row:last-child {
+  border-bottom: 0;
+}
+
+.info-k {
+  width: 160rpx;
+  flex: 0 0 auto;
+  font-size: 24rpx;
+  color: #9ca3af;
+}
+
+.info-v {
+  flex: 1;
+  font-size: 26rpx;
+  color: #111827;
+  font-weight: 600;
+  word-break: break-all;
+}
+
+/* 驳回提示 */
+.reject-box {
+  margin-top: 22rpx;
+  background: #fef2f2;
+  border: 1rpx solid #fecaca;
+  border-radius: 12rpx;
+  padding: 16rpx 20rpx;
+  display: flex;
+  flex-direction: column;
+}
+
+.reject-title {
+  font-size: 22rpx;
+  color: #dc2626;
+  font-weight: 600;
+}
+
+.reject-text {
+  margin-top: 6rpx;
+  font-size: 24rpx;
+  line-height: 34rpx;
+  color: #b91c1c;
+}
+
+/* 表单 */
+.field {
+  margin-top: 24rpx;
+}
+
+.field-label {
+  font-size: 24rpx;
+  color: #4b5563;
+  font-weight: 600;
+}
+
+.req {
+  color: #dc2626;
+  margin-left: 4rpx;
+}
+
+.field-input {
+  margin-top: 10rpx;
+  height: 84rpx;
+  padding: 0 20rpx;
+  border: 1rpx solid #d8dee8;
+  border-radius: 12rpx;
+  font-size: 28rpx;
+  color: #111827;
+  box-sizing: border-box;
+}
+
+.field-ph {
+  color: #b0b6c0;
+  font-size: 24rpx;
+}
+
+.actions {
+  display: flex;
+  margin-top: 28rpx;
+}
+
+.btn {
+  flex: 1;
+  height: 84rpx;
+  line-height: 84rpx;
+  text-align: center;
+  border-radius: 12rpx;
+  background: #f3f4f6;
+  color: #374151;
+  font-size: 28rpx;
+}
+
+.btn-primary {
+  background: #2563eb;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.is-disabled {
+  opacity: 0.6;
+}
+
+/* 身份标识 */
+.openid-box {
+  margin-top: 24rpx;
+  background: #f9fafb;
+  border: 1rpx solid #ebeef5;
+  border-radius: 14rpx;
+  padding: 18rpx 20rpx;
+}
+
+.openid-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.openid-label {
+  font-size: 22rpx;
+  color: #6b7280;
+}
+
+.openid-copy {
+  font-size: 22rpx;
+  color: #2563eb;
+  background: #eff6ff;
+  padding: 6rpx 16rpx;
+  border-radius: 8rpx;
+}
+
+.openid-value {
+  display: block;
+  margin-top: 8rpx;
+  font-size: 22rpx;
+  line-height: 32rpx;
+  color: #111827;
+  word-break: break-all;
+}
+
+.openid-tip {
+  margin-top: 10rpx;
+  font-size: 20rpx;
+  line-height: 30rpx;
+  color: #9ca3af;
+}
+
+.foot {
+  padding: 30rpx 0 40rpx;
+  text-align: center;
+  font-size: 20rpx;
+  color: #b0b6c0;
+}

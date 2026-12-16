@@ -141,6 +141,17 @@ page {
   margin-left: 16rpx;
 }
 
+/* 审核入口，靠右对齐 */
+.filter-audit {
+  flex: 0 0 auto;
+  margin-left: auto;
+  font-size: 24rpx;
+  color: #2563eb;
+  background: #eff6ff;
+  padding: 10rpx 18rpx;
+  border-radius: 8rpx;
+}
+
 /* 问号按钮 */
 .help-btn {
   width: 48rpx;

@@ -14,18 +14,12 @@ const {
   computeStats,
 } = require("../../utils/schedule");
 const { measureExport, drawExport } = require("../../utils/export-image");
-
-const CLOUD_FN = "schedule";
-
-function callSchedule(data) {
-  return wx.cloud.callFunction({ name: CLOUD_FN, data }).then((res) => {
-    const result = res.result || {};
-    if (!result.ok) {
-      throw new Error(result.errMsg || "云函数返回失败");
-    }
-    return result.data;
-  });
-}
+const {
+  call: callSchedule,
+  guardApproved,
+  redirectToApply,
+  friendlyError: cloudErrorText,
+} = require("../../utils/auth");
 
 function formatTime(value) {
   if (!value) return "";
@@ -79,9 +73,17 @@ Page({
 
   onLoad() {
     this.initNavBar();
+    // 前端路由拦截：非 approved 直接回申请页（后端接口同样会校验）
+    if (!guardApproved()) return;
     this.daysMap = {};
     this.monthMeta = {};
     this.setMonth(currentMonthKey());
+  },
+
+  onShow() {
+    // onLoad 已处理过首次拦截，这里只处理从其它页返回时的权限复查
+    if (!this.baseWeeks) return;
+    guardApproved();
   },
 
   /** 自定义标题栏：状态栏高度 + 与右上角胶囊对齐的导航栏高度 */
@@ -133,14 +135,12 @@ Page({
   },
 
   friendlyError(err) {
-    const msg = (err && (err.errMsg || err.message)) || String(err || "");
-    if (msg.indexOf("FunctionName") >= 0 || msg.indexOf("function not found") >= 0 || msg.indexOf("-501000") >= 0) {
-      return "云函数 schedule 还没部署：在开发者工具里右键 cloudfunctions/schedule → 上传并部署（云端安装依赖）";
+    // 权限被收回（驳回）时直接回申请页
+    if (err && err.code === "FORBIDDEN") {
+      redirectToApply();
+      return "";
     }
-    if (msg.indexOf("Environment not found") >= 0) {
-      return "云开发环境不存在，请先在开发者工具开通云开发";
-    }
-    return `加载失败：${msg}`;
+    return cloudErrorText(err);
   },
 
   render() {
@@ -238,6 +238,11 @@ Page({
 
   onReload() {
     this.loadMonth(this.data.month);
+  },
+
+  /** 审核入口：只有 approved 成员能进到这个页面 */
+  onOpenReview() {
+    wx.navigateTo({ url: "/pages/review/review" });
   },
 
   onTapCell(e) {
@@ -349,6 +354,10 @@ Page({
       })
       .catch((err) => {
         this.setData({ "panel.saving": false });
+        if (err && err.code === "FORBIDDEN") {
+          redirectToApply();
+          return;
+        }
         const msg = (err && (err.errMsg || err.message)) || "保存失败";
         wx.showToast({ title: msg, icon: "none" });
       });

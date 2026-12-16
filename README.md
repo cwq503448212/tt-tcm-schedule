@@ -7,10 +7,13 @@
 ```
 miniprogram/
   app.js                    云开发初始化（自动使用当前环境）
-  pages/index/              排班表页面（唯一的业务页面）
+  pages/apply/              权限申请页（入口页：无记录 / pending / rejected 三态）
+  pages/index/              排班表页面
+  pages/review/             申请审核页（仅 approved 可进）
   utils/schedule.js         科室与医生名单、符号字典、周切分、输入解析、统计
+  utils/auth.js             wx.login、云函数调用、权限状态与路由拦截
 cloudfunctions/
-  schedule/                 排班读写云函数（getMonths / setCell）
+  schedule/                 排班读写 + 成员权限云函数
 ```
 
 ## 环境与部署现状
@@ -94,7 +97,28 @@ const DEPARTMENTS = [
 
 ## 云函数接口
 
-`cloudfunctions/schedule`：
+`cloudfunctions/schedule`（openid 由 `cloud.getWXContext()` 提供，不能伪造）：
+
+成员权限：
+
+- `{ action: "auth" }` → 返回 `{ openid, status, name, note, appliedAt, rejectReason, applyCount }`，`status` 为 `none / pending / approved / rejected`。
+- `{ action: "apply", name, note }` → 提交申请，状态变 `pending`；被驳回后可重复提交（不限次数）。
+- `{ action: "listPending" }` → 仅 approved 可调用，返回所有待审核申请。
+- `{ action: "review", id, status, reason }` → 仅 approved 可调用，`status` 为 `approved / rejected`，只能处理仍为 `pending` 的记录。
+
+排班数据（`getMonths` / `setCell` 同样要求 openid 为 approved，否则返回 `code: "FORBIDDEN"`，前端据此跳回申请页）：
 
 - `{ action: "getMonths", dept: "digest", months: ["2026-11", "2026-12"] }` → 返回该科室这些月份的排班数据。
 - `{ action: "setCell", dept, month, date, doctor, value }` → 单格写入，`value` 为空表示清空。
+
+## 成员权限与初始管理员
+
+集合 `members`，**一条记录一个成员**，`_id` 就是 openid：
+
+```json
+{ "_id": "oXXXX...", "status": "approved", "name": "管理员" }
+```
+
+- `status`：`pending` 待审核 / `approved` 通过 / `rejected` 驳回，库里没有记录表示还没申请过。
+- 首次使用时，未通过的用户在申请页能看到并复制自己的 openid，发给管理员后由管理员在数据库里手动插入一条 `status: "approved"` 的记录（`_id` 填该 openid），这个人就成了初始会员，可以进入审核页给其他人审批。
+- 审核页对所有 approved 成员开放，列表只展示 `pending` 记录，支持同意 / 拒绝（可填驳回原因）。
