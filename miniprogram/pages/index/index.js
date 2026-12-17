@@ -11,11 +11,16 @@ const {
   monthTitle,
   shiftMonth,
   todayKey,
+  shiftDate,
+  matchDoctor,
+  buildMyCard,
+  checkSchedule,
   computeStats,
 } = require("../../utils/schedule");
 const { measureExport, drawExport } = require("../../utils/export-image");
 const {
   call: callSchedule,
+  currentAuth,
   guardApproved,
   redirectToApply,
   friendlyError: cloudErrorText,
@@ -64,9 +69,12 @@ Page({
       doctor: "",
       focus: false,
     },
-    statsShow: false,
-    statsTitle: "",
-    statsRows: [],
+    // 今日提示条（完整版本在「我的」页）
+    myCard: null,
+    myCardUnbound: false,
+    doctorName: "",
+    warningText: "",
+    warningHigh: false,
     exporting: false,
     exportStyle: "width:1px;height:1px;",
   },
@@ -77,13 +85,24 @@ Page({
     if (!guardApproved()) return;
     this.daysMap = {};
     this.monthMeta = {};
+    this.cardDaysMap = {};
+    this.cardMonths = [];
+    const auth = currentAuth() || {};
+    this.authName = auth.name || "";
+    this.bindName = auth.doctorName || "";
     this.setMonth(currentMonthKey());
+    this.loadMyCard();
   },
 
   onShow() {
     // onLoad 已处理过首次拦截，这里只处理从其它页返回时的权限复查
     if (!this.baseWeeks) return;
     guardApproved();
+    // 自定义 tabBar 选中态
+    const tabBar = typeof this.getTabBar === "function" && this.getTabBar();
+    if (tabBar) tabBar.setData({ selected: 0 });
+    // 跨天后回到页面时刷新提示条
+    if (this.cardDay && this.cardDay !== todayKey()) this.loadMyCard();
   },
 
   /** 自定义标题栏：状态栏高度 + 与右上角胶囊对齐的导航栏高度 */
@@ -157,6 +176,17 @@ Page({
     const meta = this.monthMeta[this.data.month];
     const time = meta ? formatTime(meta.updatedAt) : "";
 
+    // 排班体检：连续值班优先提示，其次提示空槽
+    const found = checkSchedule(this.data.month, this.daysMap, this.currentDoctors());
+    let high = 0;
+    found.issues.forEach((item) => {
+      if (item.level === "high") high += 1;
+    });
+    const check = {
+      high,
+      text: high ? `${high} 处连续值班待确认` : found.emptyDays ? `本月还有 ${found.emptyDays} 天没排班` : "",
+    };
+
     const doctors = this.currentDoctors();
     let emptyText;
     if (!doctors.length) {
@@ -172,7 +202,92 @@ Page({
       emptyHint: !hasAny,
       emptyText,
       lastUpdateText: time ? `本月最后修改 ${time}` : "",
+      warningText: check.text,
+      warningHigh: check.high > 0,
     });
+  },
+
+  /* ------------------------- 「我的班」卡片 ------------------------- */
+
+  /** 当前用户对应的医生姓名：优先用已认领的，其次用申请姓名自动匹配 */
+  resolveDoctorName(doctors) {
+    const list = doctors || [];
+    if (this.bindName && list.indexOf(this.bindName) >= 0) return this.bindName;
+    return matchDoctor(this.authName, list);
+  },
+
+  /** 加载卡片所需日期的数据（本周 + 今天起的 7 天，可能跨月） */
+  loadMyCard() {
+    const today = todayKey();
+    this.cardDay = today;
+
+    const doctors = this.currentDoctors();
+    if (!doctors.length) {
+      this.setData({ myCard: null, myCardUnbound: false });
+      return;
+    }
+    if (!this.resolveDoctorName(doctors)) {
+      this.setData({ myCard: null, myCardUnbound: true });
+      return;
+    }
+
+    const dates = [];
+    const addDate = (date) => {
+      if (dates.indexOf(date) < 0) dates.push(date);
+    };
+    const weekStart = shiftDate(today, -((new Date().getDay() + 6) % 7));
+    for (let i = 0; i < 7; i++) addDate(shiftDate(weekStart, i));
+    // 往后看两周，用于算出下一次值班
+    for (let i = 0; i < 14; i++) addDate(shiftDate(today, i));
+
+    const months = [];
+    dates.forEach((date) => {
+      const month = date.slice(0, 7);
+      if (months.indexOf(month) < 0) months.push(month);
+    });
+    this.cardMonths = months;
+
+    callSchedule({ action: "getMonths", dept: this.data.deptId, months })
+      .then((data) => {
+        this.cardDaysMap = data || {};
+        this.applyMyCard();
+      })
+      .catch(() => {
+        // 卡片是附加信息，拉取失败时静默隐藏，不干扰主表格
+        this.setData({ myCard: null, myCardUnbound: false });
+      });
+  },
+
+  applyMyCard() {
+    const doctorName = this.resolveDoctorName(this.currentDoctors());
+    if (!doctorName) {
+      this.setData({ myCard: null, myCardUnbound: true, doctorName: "" });
+      return;
+    }
+    this.setData({ myCard: buildMyCard(doctorName, this.cardDaysMap), myCardUnbound: false, doctorName });
+  },
+
+  /** 点击提示条进「我的」看完整一周 */
+  onGoMine() {
+    wx.switchTab({ url: "/pages/mine/mine" });
+  },
+
+  /** 点击预警条进「数据」看详细体检结果 */
+  onGoStats() {
+    wx.switchTab({ url: "/pages/stats/stats" });
+  },
+
+  /** 单格保存后同步卡片（只在本周范围内更新） */
+  syncCard(date, doctor, value) {
+    if (!this.data.myCard || doctor !== this.data.doctorName) return;
+    const month = date.slice(0, 7);
+    if (this.cardMonths.indexOf(month) < 0) return;
+    if (!this.cardDaysMap[month]) this.cardDaysMap[month] = { days: {} };
+    if (!this.cardDaysMap[month].days) this.cardDaysMap[month].days = {};
+    const dayData = this.cardDaysMap[month].days[date] || (this.cardDaysMap[month].days[date] = {});
+    if (value) dayData[doctor] = value;
+    else delete dayData[doctor];
+    this.applyMyCard();
   },
 
   onPrevMonth() {
@@ -219,8 +334,11 @@ Page({
     // 先清掉上一个科室的数据，避免加载期间显示串科
     this.daysMap = {};
     this.monthMeta = {};
+    this.cardDaysMap = {};
+    this.cardMonths = [];
     this.render();
     this.loadMonth(this.data.month);
+    this.loadMyCard();
   },
 
   onPickDoctor(e) {
@@ -238,11 +356,6 @@ Page({
 
   onReload() {
     this.loadMonth(this.data.month);
-  },
-
-  /** 审核入口：只有 approved 成员能进到这个页面 */
-  onOpenReview() {
-    wx.navigateTo({ url: "/pages/review/review" });
   },
 
   onTapCell(e) {
@@ -383,6 +496,8 @@ Page({
     } else {
       delete dayData[doctor];
     }
+
+    this.syncCard(date, doctor, value);
   },
 
   openLegend() {
@@ -391,19 +506,6 @@ Page({
 
   closeLegend() {
     this.setData({ legendShow: false });
-  },
-
-  openStats() {
-    const month = this.data.month;
-    this.setData({
-      statsShow: true,
-      statsTitle: `${DEPARTMENTS[this.data.deptIndex].name} · ${monthTitle(month)} 统计`,
-      statsRows: computeStats(month, this.daysMap, this.currentDoctors()),
-    });
-  },
-
-  closeStats() {
-    this.setData({ statsShow: false });
   },
 
   /** 导出数据：跟随当前科室与医生筛选（全部医生 / 单个医生） */

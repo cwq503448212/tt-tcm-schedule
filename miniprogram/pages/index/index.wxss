@@ -141,17 +141,6 @@ page {
   margin-left: 16rpx;
 }
 
-/* 审核入口，靠右对齐 */
-.filter-audit {
-  flex: 0 0 auto;
-  margin-left: auto;
-  font-size: 24rpx;
-  color: #2563eb;
-  background: #eff6ff;
-  padding: 10rpx 18rpx;
-  border-radius: 8rpx;
-}
-
 /* 问号按钮 */
 .help-btn {
   width: 48rpx;
@@ -164,6 +153,105 @@ page {
   font-size: 26rpx;
   font-weight: 700;
   margin-left: 8rpx;
+}
+
+/* ---------------------------- 今日提示条 ---------------------------- */
+.today-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14rpx 20rpx;
+  background: linear-gradient(90deg, #eff6ff, #f8fafc);
+  border-left: 6rpx solid #2563eb;
+  border-bottom: 1rpx solid #ebeef5;
+}
+
+.today-bar.is-unbound {
+  background: linear-gradient(90deg, #f8fafc, #ffffff);
+  border-left-color: #9ca3af;
+}
+
+.tb-name {
+  flex: 0 0 auto;
+  font-size: 22rpx;
+  font-weight: 600;
+  color: #4b5563;
+}
+
+.tb-right {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.tb-item {
+  font-size: 22rpx;
+  color: #9ca3af;
+  white-space: nowrap;
+}
+
+.tb-dot {
+  margin: 0 8rpx;
+  font-size: 22rpx;
+  color: #d1d5db;
+}
+
+.tb-more {
+  margin-left: 8rpx;
+  font-size: 24rpx;
+  color: #c0c4cc;
+}
+
+.tb-empty {
+  font-size: 22rpx;
+  color: #b0b6c0;
+}
+
+/* 排班体检预警条 */
+.warn-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  padding: 10rpx 20rpx;
+  background: #fffbeb;
+  border-bottom: 1rpx solid #fde68a;
+}
+
+.warn-bar.is-high {
+  background: #fef2f2;
+  border-bottom-color: #fecaca;
+}
+
+.warn-dot {
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 50%;
+  background: #f59e0b;
+  margin-right: 12rpx;
+}
+
+.warn-bar.is-high .warn-dot {
+  background: #ef4444;
+}
+
+.warn-text {
+  flex: 1;
+  font-size: 22rpx;
+  color: #92400e;
+}
+
+.warn-bar.is-high .warn-text {
+  color: #b91c1c;
+}
+
+.warn-more {
+  font-size: 22rpx;
+  color: #b45309;
+}
+
+.warn-bar.is-high .warn-more {
+  color: #b91c1c;
 }
 
 /* 导出用的离屏画布 */
@@ -428,7 +516,7 @@ page {
 }
 
 .board-bottom {
-  height: 48rpx;
+  height: calc(120rpx + env(safe-area-inset-bottom));
 }
 
 /* 弹层 */
@@ -437,22 +525,24 @@ page {
   left: 0;
   right: 0;
   top: 0;
-  bottom: 0;
+  bottom: 108rpx;
+  bottom: calc(108rpx + constant(safe-area-inset-bottom));
+  bottom: calc(108rpx + env(safe-area-inset-bottom));
   background: rgba(17, 24, 39, 0.35);
-  z-index: 100;
+  z-index: 300;
 }
 
 .panel {
   position: fixed;
   left: 0;
   right: 0;
-  bottom: 0;
-  z-index: 101;
+  bottom: 108rpx;
+  bottom: calc(108rpx + constant(safe-area-inset-bottom));
+  bottom: calc(108rpx + env(safe-area-inset-bottom));
+  z-index: 301;
   background: #ffffff;
   border-radius: 24rpx 24rpx 0 0;
   padding: 26rpx 28rpx;
-  padding-bottom: calc(26rpx + constant(safe-area-inset-bottom));
-  padding-bottom: calc(26rpx + env(safe-area-inset-bottom));
   box-shadow: 0 -8rpx 24rpx rgba(17, 24, 39, 0.08);
 }
 
@@ -608,61 +698,4 @@ page {
 
 .is-disabled {
   opacity: 0.6;
-}
-
-/* 统计面板 */
-.stats-body {
-  max-height: 58vh;
-  margin-top: 6rpx;
-}
-
-.stat-row {
-  display: flex;
-  align-items: flex-start;
-  padding: 18rpx 0;
-  border-bottom: 1rpx solid #f1f3f7;
-}
-
-.stat-name {
-  width: 130rpx;
-  flex: 0 0 auto;
-  font-size: 26rpx;
-  font-weight: 600;
-  color: #111827;
-}
-
-.stat-items {
-  flex: 1;
-  display: flex;
-  flex-wrap: wrap;
-}
-
-.stat-item {
-  font-size: 22rpx;
-  color: #4b5563;
-  margin: 0 18rpx 6rpx 0;
-}
-
-.stat-sym {
-  font-weight: 700;
-  margin-right: 4rpx;
-}
-
-.stat-empty {
-  font-size: 22rpx;
-  color: #c0c4cc;
-}
-
-.stats-empty {
-  padding: 40rpx 0;
-  text-align: center;
-  font-size: 24rpx;
-  color: #9ca3af;
-}
-
-.stat-total {
-  flex: 0 0 auto;
-  font-size: 22rpx;
-  color: #9ca3af;
-  margin-left: 12rpx;
 }

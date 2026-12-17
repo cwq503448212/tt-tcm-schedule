@@ -101,6 +101,8 @@ function memberView(openid, member) {
     openid,
     status: memberStatus(m),
     name: m.name || "",
+    // 认领的科室医生姓名，只用于首页「我的班」卡片，与权限无关
+    doctorName: m.doctorName || "",
     note: m.note || "",
     appliedAt: m.appliedAt || null,
     reviewedAt: m.reviewedAt || null,
@@ -256,9 +258,60 @@ async function review(event, openid, reviewer) {
   return ok({ id, status });
 }
 
-/* ------------------------------ 排班数据 ------------------------------ */
+// 已被其他人认领的医生姓名（不含自己），用于前端标记不可选
+async function listBound(openid) {
+  let docs = [];
+  try {
+    const res = await db.collection(MEMBERS).where({ status: STATUS.APPROVED }).limit(200).get();
+    docs = res.data || [];
+  } catch (e) {
+    try {
+      const res = await db.collection(MEMBERS).limit(1000).get();
+      docs = (res.data || []).filter((doc) => memberStatus(doc) === STATUS.APPROVED);
+    } catch (err) {
+      docs = [];
+    }
+  }
 
-// 批量读取若干科室月份的最新排班（跨月的周需要读取相邻月份）
+  const names = [];
+  docs.forEach((doc) => {
+    if (doc._id === openid || doc.openid === openid) return;
+    const name = String(doc.doctorName || "").trim();
+    if (name && names.indexOf(name) < 0) names.push(name);
+  });
+  return ok({ names });
+}
+
+// 认领本人对应的科室医生姓名（只影响「我的班」卡片展示，不涉及权限）
+async function bindDoctor(event, openid, member) {
+  const doctorName = String(event.doctorName || "").trim();
+  if (doctorName.length > MAX_NAME_LEN) return fail(`姓名不能超过 ${MAX_NAME_LEN} 个字`);
+
+  // 一个姓名只能被一个成员认领，避免两个人都看到同一份「我的班」
+  if (doctorName) {
+    let docs = [];
+    try {
+      const res = await db.collection(MEMBERS).where({ doctorName }).limit(20).get();
+      docs = res.data || [];
+    } catch (e) {
+      try {
+        const res = await db.collection(MEMBERS).limit(1000).get();
+        docs = (res.data || []).filter((doc) => String(doc.doctorName || "").trim() === doctorName);
+      } catch (err) {
+        docs = [];
+      }
+    }
+    const taken = docs.some((doc) => doc._id !== openid && doc.openid !== openid);
+    if (taken) return fail(`「${doctorName}」已被其他成员认领`);
+  }
+
+  const data = { updatedAt: db.serverDate() };
+  data.doctorName = doctorName || _.remove();
+  await db.collection(MEMBERS).doc(member._id).update({ data });
+  return ok({ doctorName });
+}
+
+/* ------------------------------ 排班数据 ------------------------------ */// 批量读取若干科室月份的最新排班（跨月的周需要读取相邻月份）
 async function getMonths(dept, months) {
   if (!isDept(dept)) return fail("dept 参数错误");
   if (!Array.isArray(months) || !months.length) return fail("months 参数为空");
@@ -341,6 +394,14 @@ exports.main = async (event) => {
       case "review": {
         const reviewer = await requireApproved(openid);
         return await review(event, openid, reviewer);
+      }
+      case "bindDoctor": {
+        const member = await requireApproved(openid);
+        return await bindDoctor(event, openid, member);
+      }
+      case "listBound": {
+        await requireApproved(openid);
+        return await listBound(openid);
       }
       case "getMonths": {
         await requireApproved(openid);

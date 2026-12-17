@@ -1,0 +1,436 @@
+/**pages/stats/stats.wxss**/
+
+page {
+  height: 100vh;
+  background: #f5f7fb;
+  overflow: hidden;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: #f5f7fb;
+  font-family: -apple-system, "PingFang SC", "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+/* 自定义标题栏 */
+.nav {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 28rpx;
+  background: #ffffff;
+}
+
+.nav-title {
+  font-size: 40rpx;
+  font-weight: 700;
+  color: #111827;
+}
+
+/* 顶部工具条 */
+.bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12rpx 16rpx;
+  background: #ffffff;
+  border-bottom: 1rpx solid #ebeef5;
+}
+
+.bar-left,
+.bar-right {
+  display: flex;
+  align-items: center;
+}
+
+.nav-btn {
+  width: 56rpx;
+  height: 56rpx;
+  line-height: 50rpx;
+  text-align: center;
+  border-radius: 10rpx;
+  background: #f3f4f6;
+  color: #374151;
+  font-size: 36rpx;
+}
+
+.month-text {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #111827;
+  padding: 0 16rpx;
+  line-height: 56rpx;
+}
+
+.tool-btn {
+  font-size: 24rpx;
+  color: #2563eb;
+  background: #eff6ff;
+  padding: 10rpx 14rpx;
+  border-radius: 8rpx;
+  margin-left: 8rpx;
+}
+
+/* 科室筛选 */
+.filter-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  padding: 10rpx 16rpx;
+  background: #ffffff;
+  border-bottom: 1rpx solid #ebeef5;
+}
+
+.filter-chip {
+  display: flex;
+  align-items: center;
+  height: 52rpx;
+  padding: 0 16rpx;
+  border-radius: 26rpx;
+  background: #f3f4f6;
+  border: 1rpx solid #e5e7eb;
+}
+
+.filter-label {
+  font-size: 22rpx;
+  color: #9ca3af;
+  margin-right: 8rpx;
+}
+
+.filter-value {
+  font-size: 24rpx;
+  color: #374151;
+  font-weight: 600;
+}
+
+.filter-arrow {
+  font-size: 20rpx;
+  color: #9ca3af;
+  margin-left: 8rpx;
+}
+
+/* 内容区 */
+.body {
+  flex: 1;
+  min-height: 0;
+}
+
+.inner {
+  padding: 16rpx 20rpx 0;
+}
+
+.error-bar {
+  margin-bottom: 12rpx;
+  padding: 12rpx 20rpx;
+  background: #fef2f2;
+  color: #dc2626;
+  font-size: 22rpx;
+  line-height: 34rpx;
+  border-radius: 12rpx;
+}
+
+.state-tip {
+  padding: 60rpx 20rpx;
+  text-align: center;
+  font-size: 24rpx;
+  color: #9ca3af;
+  line-height: 38rpx;
+}
+
+/* 概览 */
+.overview {
+  display: flex;
+  background: #ffffff;
+  border-radius: 20rpx;
+  padding: 24rpx 8rpx;
+  box-shadow: 0 4rpx 16rpx rgba(17, 24, 39, 0.05);
+}
+
+.ov-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.ov-num {
+  font-size: 40rpx;
+  font-weight: 700;
+  color: #1d4ed8;
+  line-height: 1.2;
+}
+
+.ov-label {
+  margin-top: 6rpx;
+  font-size: 20rpx;
+  color: #9ca3af;
+}
+
+/* 分区标题 */
+.section-title {
+  margin: 26rpx 4rpx 12rpx;
+  font-size: 26rpx;
+  font-weight: 700;
+  color: #111827;
+}
+
+.card {
+  background: #ffffff;
+  border-radius: 20rpx;
+  padding: 8rpx 22rpx;
+  box-shadow: 0 4rpx 16rpx rgba(17, 24, 39, 0.05);
+}
+
+.empty-card {
+  padding: 40rpx 22rpx;
+  text-align: center;
+  font-size: 24rpx;
+  color: #9ca3af;
+}
+
+/* 每人出勤构成 */
+.person {
+  padding: 20rpx 0;
+  border-bottom: 1rpx solid #f1f3f7;
+}
+
+.person:last-child {
+  border-bottom: 0;
+}
+
+.p-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.p-name-wrap {
+  display: flex;
+  align-items: center;
+}
+
+.p-name {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #111827;
+}
+
+.p-name.is-me {
+  color: #1d4ed8;
+}
+
+.me-tag {
+  margin-left: 10rpx;
+  font-size: 18rpx;
+  color: #ffffff;
+  background: #2563eb;
+  padding: 2rpx 10rpx;
+  border-radius: 16rpx;
+}
+
+.p-total {
+  font-size: 22rpx;
+  color: #9ca3af;
+}
+
+.bar {
+  display: flex;
+  height: 22rpx;
+  margin-top: 14rpx;
+  border-radius: 12rpx;
+  overflow: hidden;
+  background: #f1f5f9;
+}
+
+.bar-seg {
+  height: 100%;
+}
+
+.p-empty {
+  margin-top: 12rpx;
+  font-size: 22rpx;
+  color: #c0c4cc;
+}
+
+.p-tags {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 12rpx;
+}
+
+.p-tag {
+  display: flex;
+  align-items: center;
+  margin: 0 20rpx 4rpx 0;
+}
+
+.tag-dot {
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 4rpx;
+  margin-right: 8rpx;
+}
+
+.tag-label {
+  font-size: 22rpx;
+  color: #4b5563;
+}
+
+/* 分段配色（与排班符号一一对应） */
+.b-out {
+  background: #3b82f6;
+}
+
+.b-duty {
+  background: #ef4444;
+}
+
+.b-inp {
+  background: #14b8a6;
+}
+
+.b-gast {
+  background: #8b5cf6;
+}
+
+.b-eld {
+  background: #f59e0b;
+}
+
+.b-study {
+  background: #ec4899;
+}
+
+.b-rest {
+  background: #cbd5e1;
+}
+
+.b-comp {
+  background: #94a3b8;
+}
+
+/* 值班均衡度 */
+.alert {
+  display: flex;
+  align-items: flex-start;
+  margin: 16rpx 0;
+  padding: 14rpx 16rpx;
+  border-radius: 12rpx;
+  background: #fffbeb;
+  border-left: 6rpx solid #f59e0b;
+}
+
+.alert.high {
+  background: #fef2f2;
+  border-left-color: #ef4444;
+}
+
+.alert.info {
+  background: #f8fafc;
+  border-left-color: #cbd5e1;
+}
+
+.alert.info .alert-text {
+  color: #6b7280;
+}
+
+.alert.info .alert-dot {
+  background: #cbd5e1;
+}
+
+.alert-dot {
+  flex: 0 0 auto;
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 50%;
+  margin: 12rpx 12rpx 0 0;
+  background: #f59e0b;
+}
+
+.alert.high .alert-dot {
+  background: #ef4444;
+}
+
+.alert-text {
+  flex: 1;
+  font-size: 24rpx;
+  line-height: 36rpx;
+  color: #92400e;
+}
+
+.alert.high .alert-text {
+  color: #b91c1c;
+}
+
+.alert-ok {
+  display: flex;
+  align-items: center;
+  margin: 16rpx 0;
+  padding: 14rpx 16rpx;
+  border-radius: 12rpx;
+  background: #ecfdf5;
+  font-size: 24rpx;
+  color: #0f766e;
+}
+
+.ok-dot {
+  margin-right: 10rpx;
+  font-weight: 700;
+}
+
+.hint {
+  margin: 12rpx 0 6rpx;
+  font-size: 20rpx;
+  line-height: 30rpx;
+  color: #b0b6c0;
+}
+
+/* 周末班 */
+.w-row {
+  display: flex;
+  align-items: center;
+  padding: 14rpx 0;
+}
+
+.w-name {
+  flex: 0 0 auto;
+  width: 120rpx;
+  font-size: 24rpx;
+  color: #374151;
+}
+
+.w-name.is-me {
+  color: #1d4ed8;
+  font-weight: 600;
+}
+
+.w-track {
+  flex: 1;
+  height: 16rpx;
+  border-radius: 10rpx;
+  background: #f1f5f9;
+  overflow: hidden;
+}
+
+.w-fill {
+  height: 100%;
+  border-radius: 10rpx;
+  background: linear-gradient(90deg, #fbbf24, #f59e0b);
+}
+
+.w-val {
+  flex: 0 0 auto;
+  width: 72rpx;
+  text-align: right;
+  font-size: 24rpx;
+  font-weight: 600;
+  color: #b45309;
+}
+
+.bottom-space {
+  height: calc(140rpx + env(safe-area-inset-bottom));
+}

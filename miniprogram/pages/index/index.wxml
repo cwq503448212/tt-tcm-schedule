@@ -2,7 +2,7 @@
 <view class="page">
   <!-- 自定义标题栏（原生导航栏标题无法调字号，只能自绘） -->
   <view class="nav" style="padding-top:{{statusBarHeight}}px; height:{{navBarHeight}}px;">
-    <text class="nav-title">消化内科排班(内部)</text>
+    <text class="nav-title">科室排班</text>
   </view>
 
   <!-- 顶部月份切换 -->
@@ -16,7 +16,6 @@
     </view>
     <view class="bar-right">
       <view class="tool-btn" bindtap="onToday">本月</view>
-      <view class="tool-btn" bindtap="openStats">统计</view>
       <view class="tool-btn" bindtap="onReload">刷新</view>
       <view class="tool-btn" bindtap="onExport">导出</view>
       <view class="help-btn" bindtap="openLegend">？</view>
@@ -40,7 +39,31 @@
       </view>
     </picker>
     <view class="filter-clear" wx:if="{{doctorIndex > 0}}" bindtap="onClearDoctor">显示全部</view>
-    <view class="filter-audit" bindtap="onOpenReview">审核</view>
+  </view>
+
+  <!-- 今日提示条：完整一周在「我的」 -->
+  <view class="today-bar" wx:if="{{myCard}}" bindtap="onGoMine">
+    <text class="tb-name">{{myCard.greeting}}，{{myCard.doctorName}}</text>
+    <view class="tb-right">
+      <text class="tb-item">今天 <text class="{{myCard.today.empty ? 'tb-empty' : myCard.today.cls}}">{{myCard.today.text || '—'}}</text></text>
+      <text class="tb-dot">·</text>
+      <text class="tb-item">明天 <text class="{{myCard.tomorrow.empty ? 'tb-empty' : myCard.tomorrow.cls}}">{{myCard.tomorrow.text || '—'}}</text></text>
+      <text class="tb-more">›</text>
+    </view>
+  </view>
+
+  <view class="today-bar is-unbound" wx:if="{{myCardUnbound}}" bindtap="onGoMine">
+    <text class="tb-empty">还没认领你的排班</text>
+    <view class="tb-right">
+      <text class="tb-more">去认领 ›</text>
+    </view>
+  </view>
+
+  <!-- 排班体检预警 -->
+  <view class="warn-bar {{warningHigh ? 'is-high' : ''}}" wx:if="{{warningText}}" bindtap="onGoStats">
+    <text class="warn-dot"></text>
+    <text class="warn-text">{{warningText}}</text>
+    <text class="warn-more">查看 ›</text>
   </view>
 
   <!-- 符号字典（点问号展开） -->
@@ -128,31 +151,6 @@
       <view class="btn btn-ghost" bindtap="onClear">清空</view>
       <view class="btn" bindtap="closePanel">取消</view>
       <view class="btn btn-primary {{panel.saving ? 'is-disabled' : ''}}" bindtap="onSave">{{panel.saving ? '保存中…' : '保存'}}</view>
-    </view>
-  </view>
-
-  <!-- 月度统计 -->
-  <view class="mask" wx:if="{{statsShow}}" bindtap="closeStats"></view>
-  <view class="panel stats-panel" wx:if="{{statsShow}}">
-    <view class="panel-head">
-      <view class="panel-title">{{statsTitle}}</view>
-      <view class="panel-close" bindtap="closeStats">×</view>
-    </view>
-    <scroll-view class="stats-body" scroll-y="{{true}}">
-      <view class="stats-empty" wx:if="{{!statsRows.length}}">该科室还没有配置医生名单</view>
-      <view class="stat-row" wx:for="{{statsRows}}" wx:for-item="row" wx:key="name">
-        <view class="stat-name">{{row.name}}</view>
-        <view class="stat-items">
-          <text class="stat-item" wx:for="{{row.items}}" wx:for-item="item" wx:key="code">
-            <text class="stat-sym {{item.cls}}">{{item.display}}</text>{{item.days}} 天
-          </text>
-          <text class="stat-empty" wx:if="{{!row.items.length}}">本月无排班</text>
-        </view>
-        <view class="stat-total" wx:if="{{row.items.length}}">共 {{row.totalText}} 天</view>
-      </view>
-    </scroll-view>
-    <view class="panel-actions">
-      <view class="btn btn-primary" bindtap="closeStats">关闭</view>
     </view>
   </view>
 

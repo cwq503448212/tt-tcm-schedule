@@ -1,0 +1,129 @@
+<!--pages/stats/stats.wxml-->
+<view class="page">
+  <view class="nav" style="padding-top:{{statusBarHeight}}px; height:{{navBarHeight}}px;">
+    <text class="nav-title">数据看板</text>
+  </view>
+
+  <view class="bar">
+    <view class="bar-left">
+      <view class="nav-btn" bindtap="onPrevMonth">‹</view>
+      <picker mode="date" fields="month" value="{{month}}" bindchange="onPickMonth">
+        <view class="month-text">{{monthTitle}}</view>
+      </picker>
+      <view class="nav-btn" bindtap="onNextMonth">›</view>
+    </view>
+    <view class="bar-right">
+      <view class="tool-btn" bindtap="onToday">本月</view>
+      <view class="tool-btn" bindtap="onReload">刷新</view>
+    </view>
+  </view>
+
+  <view class="filter-bar">
+    <picker mode="selector" range="{{deptOptions}}" value="{{deptIndex}}" bindchange="onPickDept">
+      <view class="filter-chip">
+        <text class="filter-label">科室</text>
+        <text class="filter-value">{{deptOptions[deptIndex]}}</text>
+        <text class="filter-arrow">▾</text>
+      </view>
+    </picker>
+  </view>
+
+  <scroll-view class="body" scroll-y="{{true}}" enhanced="{{true}}" show-scrollbar="{{false}}">
+    <view class="inner">
+      <view class="error-bar" wx:if="{{errorMsg}}">{{errorMsg}}</view>
+      <view class="state-tip" wx:if="{{loading}}">统计中…</view>
+      <view class="state-tip" wx:if="{{!loading && board && !board.overview.dayCount}}">
+        本月还没有排班数据，回到排班页录入后这里会自动统计
+      </view>
+
+      <block wx:if="{{board && !loading}}">
+        <!-- 概览 -->
+        <view class="overview">
+          <view class="ov-item">
+            <text class="ov-num">{{board.overview.dayCount}}</text>
+            <text class="ov-label">已排天数</text>
+          </view>
+          <view class="ov-item">
+            <text class="ov-num">{{board.overview.avgWorkText}}</text>
+            <text class="ov-label">人均上班</text>
+          </view>
+          <view class="ov-item">
+            <text class="ov-num">{{board.overview.avgDutyText}}</text>
+            <text class="ov-label">人均值班</text>
+          </view>
+          <view class="ov-item">
+            <text class="ov-num">{{board.overview.weekendText}}</text>
+            <text class="ov-label">周末班</text>
+          </view>
+        </view>
+
+        <!-- 出勤构成 -->
+        <view class="section-title">每人出勤构成</view>
+        <view class="card" wx:if="{{board.people.length}}">
+          <view class="person" wx:for="{{board.people}}" wx:for-item="p" wx:key="name">
+            <view class="p-head">
+              <view class="p-name-wrap">
+                <text class="p-name {{p.name === myName ? 'is-me' : ''}}">{{p.name}}</text>
+                <text class="me-tag" wx:if="{{p.name === myName}}">我</text>
+              </view>
+              <text class="p-total">共 {{p.totalText}} 天</text>
+            </view>
+            <view class="bar" wx:if="{{p.total}}">
+              <view class="bar-seg {{it.bar}}" wx:for="{{p.items}}" wx:for-item="it" wx:key="code" style="width:{{it.pct}}%"></view>
+            </view>
+            <view class="p-empty" wx:else>本月无排班</view>
+            <view class="p-tags" wx:if="{{p.items.length}}">
+              <view class="p-tag" wx:for="{{p.items}}" wx:for-item="it" wx:key="code">
+                <view class="tag-dot {{it.bar}}"></view>
+                <text class="tag-label">{{it.display}} {{it.daysText}}</text>
+              </view>
+            </view>
+          </view>
+        </view>
+        <view class="card empty-card" wx:else>该科室还没有配置医生名单</view>
+
+        <!-- 值班均衡度 -->
+        <view class="section-title">值班均衡度</view>
+        <view class="card">
+          <view class="alert {{item.level}}" wx:for="{{board.alerts}}" wx:key="name">
+            <text class="alert-dot"></text>
+            <text class="alert-text">{{item.text}}</text>
+          </view>
+          <view class="alert-ok" wx:if="{{!board.alerts.length}}">
+            <text class="ok-dot">✓</text>
+            <text>本月值班分布均衡，没有明显偏差</text>
+          </view>
+          <view class="hint">基准为科室人均值班 {{board.overview.avgDutyText}} 次，偏离 1.5 次以上标黄、3 次以上标红</view>
+        </view>
+
+        <!-- 排班体检 -->
+        <view class="section-title">排班体检</view>
+        <view class="card">
+          <view class="alert {{item.level}}" wx:for="{{check.issues}}" wx:key="text">
+            <text class="alert-dot"></text>
+            <text class="alert-text">{{item.text}}</text>
+          </view>
+          <view class="alert-ok" wx:if="{{check && !check.issues.length}}">
+            <text class="ok-dot">✓</text>
+            <text>没有发现连续值班或漏排</text>
+          </view>
+        </view>
+
+        <!-- 周末班 -->
+        <view class="section-title">周末班分布</view>
+        <view class="card">
+          <view class="w-row" wx:for="{{board.people}}" wx:for-item="p" wx:key="name">
+            <text class="w-name {{p.name === myName ? 'is-me' : ''}}">{{p.name}}</text>
+            <view class="w-track">
+              <view class="w-fill" style="width:{{p.weekendPct}}%"></view>
+            </view>
+            <text class="w-val">{{p.weekendText}}</text>
+          </view>
+          <view class="hint">按天计：全天算 1 天，只上半天算 0.5 天</view>
+        </view>
+
+        <view class="bottom-space"></view>
+      </block>
+    </view>
+  </scroll-view>
+</view>

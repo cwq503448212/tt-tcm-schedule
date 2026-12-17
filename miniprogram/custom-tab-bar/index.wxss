@@ -1,0 +1,83 @@
+/* custom-tab-bar/index.wxss */
+.tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 200;
+  display: flex;
+  height: 108rpx;
+  padding-bottom: constant(safe-area-inset-bottom);
+  padding-bottom: env(safe-area-inset-bottom);
+  background: rgba(255, 255, 255, 0.97);
+  border-top: 1rpx solid #ebeef5;
+  box-shadow: 0 -4rpx 20rpx rgba(17, 24, 39, 0.05);
+}
+
+.tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.tab-text {
+  margin-top: 6rpx;
+  font-size: 20rpx;
+  color: #9aa3b2;
+}
+
+.tab.is-on .tab-text {
+  color: #2563eb;
+  font-weight: 600;
+}
+
+.icon {
+  width: 40rpx;
+  height: 40rpx;
+  box-sizing: border-box;
+}
+
+/* 排班：田字格 */
+.icon-grid {
+  border: 2rpx solid #9aa3b2;
+  border-radius: 6rpx;
+  background-image: linear-gradient(#9aa3b2, #9aa3b2), linear-gradient(#9aa3b2, #9aa3b2);
+  background-size: 100% 2rpx, 2rpx 100%;
+  background-position: 0 50%, 50% 0;
+  background-repeat: no-repeat;
+}
+
+.tab.is-on .icon-grid {
+  border-color: #2563eb;
+  background-image: linear-gradient(#2563eb, #2563eb), linear-gradient(#2563eb, #2563eb);
+}
+
+/* 数据：三根高低不同的柱子 */
+.icon-chart {
+  border-radius: 4rpx;
+  background-image: linear-gradient(#9aa3b2, #9aa3b2), linear-gradient(#9aa3b2, #9aa3b2),
+    linear-gradient(#9aa3b2, #9aa3b2);
+  background-size: 8rpx 42%, 8rpx 70%, 8rpx 100%;
+  background-position: 0 100%, 50% 100%, 100% 100%;
+  background-repeat: no-repeat;
+}
+
+.tab.is-on .icon-chart {
+  background-image: linear-gradient(#2563eb, #2563eb), linear-gradient(#2563eb, #2563eb),
+    linear-gradient(#2563eb, #2563eb);
+}
+
+/* 我的：头 + 肩 */
+.icon-user {
+  background-image: radial-gradient(circle at 50% 26%, #9aa3b2 0 28%, transparent 29%),
+    radial-gradient(ellipse at 50% 100%, #9aa3b2 0 42%, transparent 43%);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+
+.tab.is-on .icon-user {
+  background-image: radial-gradient(circle at 50% 26%, #2563eb 0 28%, transparent 29%),
+    radial-gradient(ellipse at 50% 100%, #2563eb 0 42%, transparent 43%);
+}

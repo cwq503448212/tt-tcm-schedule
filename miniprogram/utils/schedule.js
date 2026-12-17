@@ -181,6 +181,118 @@ function describeValue(value) {
   return `全天 ${labelOf(segments[0])}`;
 }
 
+/** 姓名归一化：去空白、全角转半角、去掉「医生」后缀，用于把成员姓名对到医生名单 */
+function normalizeName(value) {
+  return String(value || "")
+    .replace(/\s+/g, "")
+    .replace(/[\uFF01-\uFF5E]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
+    .replace(/医生$/, "");
+}
+
+/** 在医生名单里找与姓名对应的医生，找不到返回空串 */
+function matchDoctor(name, doctors) {
+  const target = normalizeName(name);
+  if (!target) return "";
+  const list = doctors || [];
+  for (let i = 0; i < list.length; i++) {
+    if (normalizeName(list[i]) === target) return list[i];
+  }
+  return "";
+}
+
+/** 日期加减天数，返回新的日期 key */
+function shiftDate(dateKey, delta) {
+  const parts = String(dateKey).split("-");
+  const date = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]) + delta);
+  return toDateKey(date);
+}
+
+/** 按小时给出问候语 */
+function greetText(hour) {
+  const h = typeof hour === "number" ? hour : new Date().getHours();
+  if (h < 5) return "夜深了";
+  if (h < 11) return "上午好";
+  if (h < 13) return "中午好";
+  if (h < 18) return "下午好";
+  return "晚上好";
+}
+
+/** 单格展示数据（含日期、星期、展示文本、配色） */
+function cellView(date, value, today) {
+  const parts = String(date).split("-");
+  const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+  const formatted = formatCell(value);
+  return {
+    date,
+    md: `${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`,
+    weekday: WEEKDAY[d.getDay()],
+    text: formatted.text,
+    cls: formatted.cls,
+    size: formatted.size,
+    desc: describeValue(value),
+    empty: !value,
+    isDuty: String(value).indexOf("值") >= 0,
+    isToday: date === today,
+  };
+}
+
+/**
+ * 「我的班」卡片数据：今天、明天、本周（周一~周日）
+ * @param doctorName 已确认的医生姓名
+ * @param dataByMonth { "2026-12": { days: {...} } }
+ * @param today 可选，默认今天
+ * @returns null（无医生）或 { doctorName, greeting, today, tomorrow, week }
+ */
+function buildMyCard(doctorName, dataByMonth, today) {
+  if (!doctorName) return null;
+  const today_ = today || todayKey();
+  const map = dataByMonth || {};
+
+  const pick = (date) => {
+    const month = date.slice(0, 7);
+    const doc = map[month];
+    const dayData = doc && doc.days ? doc.days[date] : null;
+    return cellView(date, (dayData && dayData[doctorName]) || "", today_);
+  };
+
+  const parts = today_.split("-");
+  const offset = (new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])).getDay() + 6) % 7;
+  const monday = shiftDate(today_, -offset);
+
+  const week = [];
+  for (let i = 0; i < 7; i++) {
+    const date = shiftDate(monday, i);
+    const cell = pick(date);
+    cell.isPast = date < today_;
+    week.push(cell);
+  }
+
+  // 未来两周内最近的一次值班（数据由调用方负责覆盖到 14 天）
+  let nextDuty = null;
+  for (let i = 0; i < 14; i++) {
+    const date = shiftDate(today_, i);
+    const cell = pick(date);
+    if (!cell.isDuty) continue;
+    nextDuty = {
+      date,
+      days: i,
+      md: cell.md,
+      weekday: cell.weekday,
+      text: i === 0 ? "今天值班" : i === 1 ? "明天值班" : `${i} 天后值班`,
+    };
+    break;
+  }
+
+  return {
+    doctorName,
+    greeting: greetText(),
+    today: pick(today_),
+    tomorrow: pick(shiftDate(today_, 1)),
+    week,
+    nextDuty,
+  };
+}
+
 function labelOf(code) {
   const item = SYMBOL_MAP[code];
   return item ? item.label : code;
@@ -319,6 +431,225 @@ function computeStats(monthKey, dataByMonth, doctors) {
   });
 }
 
+/* ------------------------------ 数据看板 ------------------------------ */
+
+// 条形图分段配色类（与 SYMBOLS 的 code 一一对应）
+const BAR_CLS = {
+  门: "b-out",
+  值: "b-duty",
+  日: "b-inp",
+  胃: "b-gast",
+  老年: "b-eld",
+  进修: "b-study",
+  休: "b-rest",
+  补休: "b-comp",
+};
+
+// 值班偏离平均值多少算异常
+const DUTY_WARN = 1.5;
+const DUTY_HIGH = 3;
+
+function daysText(n) {
+  return n % 1 === 0 ? `${n}` : n.toFixed(1);
+}
+
+/** 日期是否周末 */
+function isWeekend(dateKey) {
+  const parts = String(dateKey).split("-");
+  const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+  const wd = d.getDay();
+  return wd === 0 || wd === 6;
+}
+
+/** 一段排班算不算"在上班"（休息、补休不算） */
+function isWorkCode(code) {
+  return code && code !== "休" && code !== "补休";
+}
+
+/**
+ * 看板数据：每人的出勤构成、值班均衡度、周末班分布
+ * 口径与统计一致：单段算 1 天，两段各算 0.5 天
+ * @returns { people, alerts, overview, maxTotal }
+ */
+function buildBoard(monthKey, dataByMonth, doctors) {
+  const names = doctors || DOCTORS;
+  const monthDoc = (dataByMonth || {})[monthKey];
+  const days = (monthDoc && monthDoc.days) || {};
+  const dates = Object.keys(days).filter((date) => date.slice(0, 7) === monthKey && days[date]);
+
+  const people = names.map((name) => {
+    const counter = {};
+    let workDays = 0;
+    let weekendDays = 0;
+
+    dates.forEach((date) => {
+      const value = (days[date] || {})[name];
+      if (!value) return;
+      const segments = value.split(SEPARATOR).filter((s) => s);
+      const weight = segments.length === 2 ? 0.5 : 1;
+      segments.forEach((seg) => {
+        counter[seg] = (counter[seg] || 0) + weight;
+      });
+      segments.forEach((seg) => {
+        if (!isWorkCode(seg)) return;
+        workDays += weight;
+        if (isWeekend(date)) weekendDays += weight;
+      });
+    });
+
+    let total = 0;
+    const items = [];
+    SYMBOLS.forEach((symbol) => {
+      const value = counter[symbol.code];
+      if (!value) return;
+      total += value;
+      items.push({
+        code: symbol.code,
+        display: symbol.display,
+        label: symbol.label,
+        cls: symbol.cls,
+        bar: BAR_CLS[symbol.code] || "b-rest",
+        days: value,
+        daysText: daysText(value),
+      });
+    });
+
+    return {
+      name,
+      items,
+      total,
+      totalText: daysText(total),
+      duty: counter["值"] || 0,
+      dutyText: daysText(counter["值"] || 0),
+      workDays,
+      workText: daysText(workDays),
+      weekendDays,
+      weekendText: daysText(weekendDays),
+    };
+  });
+
+  // 条形按"总天数最多的人"归一，保证最长的一条占满
+  let maxTotal = 0;
+  people.forEach((p) => {
+    if (p.total > maxTotal) maxTotal = p.total;
+  });
+  maxTotal = maxTotal || 1;
+  people.forEach((p) => {
+    p.items.forEach((item) => {
+      item.pct = Math.round((item.days / maxTotal) * 1000) / 10;
+    });
+  });
+
+  const withData = people.filter((p) => p.total > 0);
+  const avgDuty = withData.length ? withData.reduce((sum, p) => sum + p.duty, 0) / withData.length : 0;
+  const avgWork = withData.length ? withData.reduce((sum, p) => sum + p.workDays, 0) / withData.length : 0;
+  const weekendTotal = people.reduce((sum, p) => sum + p.weekendDays, 0);
+
+  // 周末班横向对比，按最多的人归一
+  let maxWeekend = 0;
+  people.forEach((p) => {
+    if (p.weekendDays > maxWeekend) maxWeekend = p.weekendDays;
+  });
+  people.forEach((p) => {
+    p.weekendPct = maxWeekend ? Math.round((p.weekendDays / maxWeekend) * 1000) / 10 : 0;
+  });
+
+  const alerts = [];
+  withData.forEach((p) => {
+    const diff = p.duty - avgDuty;
+    if (Math.abs(diff) < DUTY_WARN) return;
+    alerts.push({
+      name: p.name,
+      level: Math.abs(diff) >= DUTY_HIGH ? "high" : "warn",
+      diffText: daysText(Math.abs(diff)),
+      text: `${p.name}值班 ${p.dutyText} 次，比科室平均${diff > 0 ? "多" : "少"} ${daysText(Math.abs(diff))} 次`,
+    });
+  });
+  alerts.sort((a, b) => Number(b.diffText) - Number(a.diffText));
+
+  return {
+    people,
+    alerts,
+    maxTotal,
+    overview: {
+      peopleCount: withData.length,
+      dayCount: dates.length,
+      avgWorkText: daysText(Math.round(avgWork * 10) / 10),
+      avgDutyText: daysText(Math.round(avgDuty * 10) / 10),
+      weekendText: daysText(weekendTotal),
+    },
+  };
+}
+
+/* ------------------------------ 排班体检 ------------------------------ */
+
+/**
+ * 排班体检：连续值班、值班次日未排班、整月空槽
+ * @returns { issues: [{ level, text }], emptyDays }
+ */
+function checkSchedule(monthKey, dataByMonth, doctors) {
+  const names = doctors || DOCTORS;
+  const monthDoc = (dataByMonth || {})[monthKey];
+  const days = (monthDoc && monthDoc.days) || {};
+  const { year, month } = parseMonthKey(monthKey);
+  const lastDay = new Date(year, month, 0).getDate();
+  const issues = [];
+  let emptyDays = 0;
+
+  for (let d = 1; d <= lastDay; d++) {
+    const dateKey = `${monthKey}-${pad2(d)}`;
+    const dayData = days[dateKey];
+    let filled = false;
+    if (dayData) {
+      Object.keys(dayData).forEach((name) => {
+        if (dayData[name]) filled = true;
+      });
+    }
+    if (!filled) emptyDays += 1;
+  }
+
+  // 连续值班 ≥2 天
+  names.forEach((name) => {
+    let run = 0;
+    let runStart = "";
+    const flush = () => {
+      if (run >= 2) issues.push({ level: "high", text: `${name} ${runStart.slice(5)} 起连续值班 ${run} 天` });
+      run = 0;
+    };
+
+    for (let d = 1; d <= lastDay; d++) {
+      const value = (days[`${monthKey}-${pad2(d)}`] || {})[name] || "";
+      if (value.indexOf("值") >= 0) {
+        if (!run) runStart = `${monthKey}-${pad2(d)}`;
+        run += 1;
+      } else {
+        flush();
+      }
+    }
+    flush();
+  });
+
+  // 值班次日一个人都没排（连"休"都没写）
+  names.forEach((name) => {
+    for (let d = 1; d < lastDay; d++) {
+      const dateKey = `${monthKey}-${pad2(d)}`;
+      const value = (days[dateKey] || {})[name] || "";
+      if (value.indexOf("值") < 0) continue;
+      const nextKey = `${monthKey}-${pad2(d + 1)}`;
+      const nextValue = (days[nextKey] || {})[name] || "";
+      if (!nextValue) {
+        issues.push({ level: "warn", text: `${name} ${dateKey.slice(5)} 值班后，${nextKey.slice(5)} 还没排班` });
+      }
+    }
+  });
+
+  if (emptyDays) {
+    issues.push({ level: "info", text: `本月还有 ${emptyDays} 天完全没有排班` });
+  }
+
+  return { issues, emptyDays };
+}
+
 module.exports = {
   DEPARTMENTS,
   DEFAULT_DEPT,
@@ -339,4 +670,11 @@ module.exports = {
   parseCell,
   buildRows,
   computeStats,
+  normalizeName,
+  matchDoctor,
+  shiftDate,
+  greetText,
+  buildMyCard,
+  buildBoard,
+  checkSchedule,
 };

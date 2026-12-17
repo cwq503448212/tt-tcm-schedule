@@ -1,0 +1,158 @@
+<!--pages/mine/mine.wxml-->
+<view class="page">
+  <view class="nav" style="padding-top:{{statusBarHeight}}px; height:{{navBarHeight}}px;">
+    <text class="nav-title">我的</text>
+  </view>
+
+  <scroll-view class="body" scroll-y="{{true}}" enhanced="{{true}}" show-scrollbar="{{false}}">
+    <view class="inner">
+      <view class="error-bar" wx:if="{{errorMsg}}">{{errorMsg}}</view>
+
+      <!-- 身份 -->
+      <view class="profile">
+        <view class="avatar">{{avatarText || '医'}}</view>
+        <view class="p-info">
+          <view class="p-name-row">
+            <text class="p-name">{{displayName}}</text>
+            <text class="p-status" wx:if="{{statusText}}">{{statusText}}</text>
+          </view>
+          <picker mode="selector" range="{{deptOptions}}" value="{{deptIndex}}" bindchange="onPickDept">
+            <view class="p-sub">{{deptOptions[deptIndex]}}<text class="p-arrow">▾</text></view>
+          </picker>
+        </view>
+        <view class="p-act" bindtap="openBind">{{doctorName ? '切换' : '认领'}}</view>
+      </view>
+
+      <!-- 我的班 -->
+      <view class="mc {{myCard && myCard.today.isDuty ? 'is-duty' : ''}}" wx:if="{{myCard}}">
+        <view class="mc-head">
+          <text class="mc-greet">{{myCard.greeting}}</text>
+          <text class="mc-name">{{myCard.doctorName}}</text>
+          <text class="mc-pill">{{myCard.today.empty ? '今天无班' : '今天 ' + myCard.today.text}}</text>
+        </view>
+
+        <view class="mc-duty {{myCard.nextDuty.days < 2 ? 'is-soon' : ''}}" wx:if="{{myCard.nextDuty}}">
+          <text class="mc-duty-text">{{myCard.nextDuty.text}}</text>
+          <text class="mc-duty-date">{{myCard.nextDuty.md}} 周{{myCard.nextDuty.weekday}}</text>
+        </view>
+        <view class="mc-duty is-clear" wx:else>
+          <text class="mc-duty-text">未来两周没有值班</text>
+        </view>
+
+        <view class="mc-slots">
+          <view class="mc-slot {{myCard.today.isDuty ? 'is-duty' : 'is-today'}}">
+            <view class="mc-slot-label">今天 · {{myCard.today.md}} 周{{myCard.today.weekday}}</view>
+            <view class="mc-slot-val {{myCard.today.empty ? 'is-empty' : myCard.today.cls}}">{{myCard.today.empty ? '—' : myCard.today.text}}</view>
+            <view class="mc-slot-desc">{{myCard.today.desc}}</view>
+          </view>
+          <view class="mc-slot">
+            <view class="mc-slot-label">明天 · {{myCard.tomorrow.md}} 周{{myCard.tomorrow.weekday}}</view>
+            <view class="mc-slot-val {{myCard.tomorrow.empty ? 'is-empty' : myCard.tomorrow.cls}}">{{myCard.tomorrow.empty ? '—' : myCard.tomorrow.text}}</view>
+            <view class="mc-slot-desc">{{myCard.tomorrow.desc}}</view>
+          </view>
+        </view>
+
+        <view class="mc-week">
+          <view class="mc-wd {{item.isToday ? 'is-today' : ''}} {{item.isPast ? 'is-past' : ''}}"
+                wx:for="{{myCard.week}}" wx:key="date">
+            <text class="mc-wd-name">周{{item.weekday}}</text>
+            <text class="mc-wd-val {{item.empty ? 'is-empty' : item.cls}}">{{item.empty ? '·' : item.text}}</text>
+          </view>
+        </view>
+      </view>
+
+      <view class="mc is-unbound" wx:if="{{unbound}}" bindtap="openBind">
+        <view class="mc-head">
+          <text class="mc-name">还没认领你的排班</text>
+          <text class="mc-pill">去认领</text>
+        </view>
+        <view class="mc-tip">在医生名单里选一次自己，之后这里会显示你今天的班</view>
+      </view>
+
+      <!-- 本月个人数据 -->
+      <block wx:if="{{monthStat}}">
+        <view class="section-title">{{monthTitle}} 我的数据</view>
+        <view class="grid">
+          <view class="grid-item">
+            <text class="grid-num c-duty">{{monthStat.dutyText}}</text>
+            <text class="grid-label">值班</text>
+          </view>
+          <view class="grid-item">
+            <text class="grid-num">{{monthStat.workText}}</text>
+            <text class="grid-label">上班天数</text>
+          </view>
+          <view class="grid-item">
+            <text class="grid-num">{{monthStat.weekendText}}</text>
+            <text class="grid-label">周末班</text>
+          </view>
+          <view class="grid-item">
+            <text class="grid-num">{{monthStat.totalText}}</text>
+            <text class="grid-label">排班合计</text>
+          </view>
+        </view>
+      </block>
+
+      <!-- 更多 -->
+      <view class="section-title">更多</view>
+      <view class="list">
+        <view class="list-row" bindtap="onOpenReview">
+          <text class="list-label">成员审核</text>
+          <text class="list-arrow">›</text>
+        </view>
+        <view class="list-row" bindtap="openLegend">
+          <text class="list-label">符号说明</text>
+          <text class="list-arrow">›</text>
+        </view>
+        <view class="list-row" bindtap="onGoSchedule">
+          <text class="list-label">去排班表录入 / 导出长图</text>
+          <text class="list-arrow">›</text>
+        </view>
+        <view class="list-row is-static">
+          <text class="list-label">版本</text>
+          <text class="list-value">{{version}}</text>
+        </view>
+      </view>
+
+      <view class="bottom-space"></view>
+    </view>
+  </scroll-view>
+
+  <!-- 认领身份 -->
+  <view class="mask" wx:if="{{bindShow}}" bindtap="closeBind"></view>
+  <view class="panel" wx:if="{{bindShow}}">
+    <view class="panel-head">
+      <view class="panel-title">你是哪位医生？</view>
+      <view class="panel-close" bindtap="closeBind">×</view>
+    </view>
+    <view class="panel-tip">认领后首页会直接显示你的班；只影响展示，不影响权限</view>
+    <view class="bind-list">
+      <view class="bind-item {{item.name == doctorName ? 'is-active' : ''}} {{item.taken ? 'is-taken' : ''}}"
+            wx:for="{{bindDoctors}}" wx:key="name"
+            data-name="{{item.name}}" bindtap="onPickBind">
+        <text>{{item.name}}</text>
+        <text class="bind-taken" wx:if="{{item.taken}}">已认领</text>
+      </view>
+    </view>
+    <view class="panel-actions">
+      <view class="btn" bindtap="closeBind">取消</view>
+    </view>
+  </view>
+
+  <!-- 符号说明 -->
+  <view class="mask" wx:if="{{legendShow}}" bindtap="closeLegend"></view>
+  <view class="panel" wx:if="{{legendShow}}">
+    <view class="panel-head">
+      <view class="panel-title">符号说明</view>
+      <view class="panel-close" bindtap="closeLegend">×</view>
+    </view>
+    <scroll-view class="legend-body" scroll-y="{{true}}">
+      <view class="legend-row" wx:for="{{legend}}" wx:key="code">
+        <text class="legend-sym {{item.cls}}">{{item.display}}</text>
+        <text class="legend-label">{{item.label}}</text>
+      </view>
+    </scroll-view>
+    <view class="panel-actions">
+      <view class="btn btn-primary" bindtap="closeLegend">知道了</view>
+    </view>
+  </view>
+</view>
