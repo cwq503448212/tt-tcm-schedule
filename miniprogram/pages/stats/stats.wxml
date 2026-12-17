@@ -63,7 +63,7 @@
           <view class="person" wx:for="{{board.people}}" wx:for-item="p" wx:key="name">
             <view class="p-head">
               <view class="p-name-wrap">
-                <text class="p-name {{p.name === myName ? 'is-me' : ''}}">{{p.name}}</text>
+                <text class="p-name {{p.name === myName ? 'is-me' : ''}}">{{p.nickname}}</text>
                 <text class="me-tag" wx:if="{{p.name === myName}}">我</text>
               </view>
               <text class="p-total">共 {{p.totalText}} 天</text>
@@ -113,7 +113,7 @@
         <view class="section-title">周末班分布</view>
         <view class="card">
           <view class="w-row" wx:for="{{board.people}}" wx:for-item="p" wx:key="name">
-            <text class="w-name {{p.name === myName ? 'is-me' : ''}}">{{p.name}}</text>
+            <text class="w-name {{p.name === myName ? 'is-me' : ''}}">{{p.nickname}}</text>
             <view class="w-track">
               <view class="w-fill" style="width:{{p.weekendPct}}%"></view>
             </view>

@@ -195,7 +195,7 @@ function drawDoctorRows(ctx, week, y) {
 
     ctx.fillStyle = "#fafcff";
     ctx.fillRect(0, ry, NAME_W, ROW_H);
-    text(ctx, row.name, NAME_W / 2, mid, { size: 23, weight: 600, color: "#111827", align: "center" });
+    text(ctx, row.nickname || row.name, NAME_W / 2, mid, { size: 23, weight: 600, color: "#111827", align: "center" });
 
     (row.cells || []).forEach((cell, c) => {
       const cx = NAME_W + c * DAY_W;
@@ -248,7 +248,7 @@ function drawStats(ctx, stats, y) {
 
   stats.forEach((row) => {
     const mid = y + STAT_ROW_H / 2;
-    text(ctx, row.name, PAD, mid, { size: 22, weight: 600, color: "#111827" });
+    text(ctx, row.nickname || row.name, PAD, mid, { size: 22, weight: 600, color: "#111827" });
 
     let x = PAD + 112;
     if (!row.items || !row.items.length) {

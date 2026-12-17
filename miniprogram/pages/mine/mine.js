@@ -11,6 +11,7 @@ const {
   matchDoctor,
   buildMyCard,
   buildBoard,
+  displayName: toNickname,
 } = require("../../utils/schedule");
 const { call, currentAuth, guardApproved, redirectToApply, friendlyError: cloudErrorText } = require("../../utils/auth");
 
@@ -24,7 +25,7 @@ Page({
     deptIndex: 0,
     deptId: DEFAULT_DEPT,
     doctorName: "",
-    displayName: "",
+    nickname: "",
     avatarText: "",
     statusText: "",
     myCard: null,
@@ -94,10 +95,11 @@ Page({
   /** 身份区：姓名、头像首字、审核状态 */
   applyProfile(doctorName) {
     const auth = currentAuth() || {};
-    const displayName = doctorName || auth.name || "未认领";
+    // 真名用于内部匹配，昵称用于显示；未认领时用申请姓名
+    const nickname = doctorName ? toNickname(doctorName) : auth.name || "未认领";
     this.setData({
-      displayName,
-      avatarText: displayName.slice(0, 1),
+      nickname,
+      avatarText: nickname.slice(0, 1),
       statusText: auth.status === "approved" ? "已通过审核" : "",
     });
   },
@@ -186,14 +188,14 @@ Page({
     }
     this.setData({
       bindShow: true,
-      bindDoctors: doctors.map((name) => ({ name, taken: false })),
+      bindDoctors: doctors.map((name) => ({ name, nickname: toNickname(name), taken: false })),
     });
     // 标记已被其他人认领的姓名，避免两个人抢同一个
     call({ action: "listBound" })
       .then((data) => {
         const names = (data && data.names) || [];
         this.setData({
-          bindDoctors: doctors.map((name) => ({ name, taken: names.indexOf(name) >= 0 })),
+          bindDoctors: doctors.map((name) => ({ name, nickname: toNickname(name), taken: names.indexOf(name) >= 0 })),
         });
       })
       .catch(() => {});
@@ -210,7 +212,7 @@ Page({
 
     const target = this.data.bindDoctors.filter((item) => item.name === doctorName)[0];
     if (target && target.taken) {
-      wx.showToast({ title: `「${doctorName}」已被其他成员认领`, icon: "none" });
+      wx.showToast({ title: `「${toNickname(doctorName)}」已被其他成员认领`, icon: "none" });
       return;
     }
 

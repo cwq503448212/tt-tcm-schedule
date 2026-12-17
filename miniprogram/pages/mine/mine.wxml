@@ -13,7 +13,7 @@
         <view class="avatar">{{avatarText || '医'}}</view>
         <view class="p-info">
           <view class="p-name-row">
-            <text class="p-name">{{displayName}}</text>
+            <text class="p-name">{{nickname}}</text>
             <text class="p-status" wx:if="{{statusText}}">{{statusText}}</text>
           </view>
           <picker mode="selector" range="{{deptOptions}}" value="{{deptIndex}}" bindchange="onPickDept">
@@ -27,7 +27,7 @@
       <view class="mc {{myCard && myCard.today.isDuty ? 'is-duty' : ''}}" wx:if="{{myCard}}">
         <view class="mc-head">
           <text class="mc-greet">{{myCard.greeting}}</text>
-          <text class="mc-name">{{myCard.doctorName}}</text>
+          <text class="mc-name">{{myCard.displayName}}</text>
           <text class="mc-pill">{{myCard.today.empty ? '今天无班' : '今天 ' + myCard.today.text}}</text>
         </view>
 
@@ -129,7 +129,7 @@
       <view class="bind-item {{item.name == doctorName ? 'is-active' : ''}} {{item.taken ? 'is-taken' : ''}}"
             wx:for="{{bindDoctors}}" wx:key="name"
             data-name="{{item.name}}" bindtap="onPickBind">
-        <text>{{item.name}}</text>
+        <text>{{item.nickname}}</text>
         <text class="bind-taken" wx:if="{{item.taken}}">已认领</text>
       </view>
     </view>

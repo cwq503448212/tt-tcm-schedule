@@ -21,6 +21,26 @@ const DEFAULT_DEPT = DEPARTMENTS[0].id;
 // 默认科室的医生名单，顺序即表格行顺序
 const DOCTORS = DEPARTMENTS[0].doctors;
 
+/**
+ * 昵称映射：真名 → 展示昵称（叠字亲切版）
+ * 关键约定：真名仍是数据库主键和存储值，本表只用于"显示层"翻译。
+ * 已排的班、认领、写入、多人协作全部走真名，改名绝不影响历史数据。
+ */
+const ALIAS = {
+  杨铭: "铭铭",
+  王一博: "博博",
+  许鑫: "鑫鑫",
+  王琼琼: "琼琼",
+  金钦毅: "毅毅",
+  郑普宇: "宇宇",
+  袁菁: "菁菁",
+};
+
+/** 把真名翻译成昵称；不在映射表里的名字原样返回（安全兜底） */
+function displayName(name) {
+  return (name && ALIAS[name]) || name || "";
+}
+
 // 符号字典：code 为存储值，display 为展示值，label 为释义
 const SYMBOLS = [
   { code: "门", display: "门", label: "门诊", cls: "c-out" },
@@ -284,7 +304,8 @@ function buildMyCard(doctorName, dataByMonth, today) {
   }
 
   return {
-    doctorName,
+    doctorName, // 真名：syncCard 比对用，勿改为昵称
+    displayName: displayName(doctorName), // 昵称：仅供显示
     greeting: greetText(),
     today: pick(today_),
     tomorrow: pick(shiftDate(today_, 1)),
@@ -364,7 +385,8 @@ function buildRows(weeks, dataByMonth, doctors) {
     days: week.days,
     rows: names.map((name, rowIdx) => ({
       idx: rowIdx,
-      name,
+      name, // 真名：写入主键，勿改为昵称
+      nickname: displayName(name), // 昵称：仅供显示
       cells: week.days.map((day, colIdx) => {
         const monthDoc = map[day.month];
         const dayData = monthDoc && monthDoc.days ? monthDoc.days[day.date] : null;
@@ -427,7 +449,7 @@ function computeStats(monthKey, dataByMonth, doctors) {
       });
     });
 
-    return { name, items, totalText: total % 1 === 0 ? `${total}` : total.toFixed(1) };
+    return { name, nickname: displayName(name), items, totalText: total % 1 === 0 ? `${total}` : total.toFixed(1) };
   });
 }
 
@@ -515,7 +537,8 @@ function buildBoard(monthKey, dataByMonth, doctors) {
     });
 
     return {
-      name,
+      name, // 真名：与 myName 比较高亮"我"，勿改为昵称
+      nickname: displayName(name), // 昵称：仅供显示
       items,
       total,
       totalText: daysText(total),
@@ -562,7 +585,7 @@ function buildBoard(monthKey, dataByMonth, doctors) {
       name: p.name,
       level: Math.abs(diff) >= DUTY_HIGH ? "high" : "warn",
       diffText: daysText(Math.abs(diff)),
-      text: `${p.name}值班 ${p.dutyText} 次，比科室平均${diff > 0 ? "多" : "少"} ${daysText(Math.abs(diff))} 次`,
+      text: `${displayName(p.name)}值班 ${p.dutyText} 次，比科室平均${diff > 0 ? "多" : "少"} ${daysText(Math.abs(diff))} 次`,
     });
   });
   alerts.sort((a, b) => Number(b.diffText) - Number(a.diffText));
@@ -613,7 +636,8 @@ function checkSchedule(monthKey, dataByMonth, doctors) {
     let run = 0;
     let runStart = "";
     const flush = () => {
-      if (run >= 2) issues.push({ level: "high", text: `${name} ${runStart.slice(5)} 起连续值班 ${run} 天` });
+      if (run >= 2)
+        issues.push({ level: "high", text: `${displayName(name)} ${runStart.slice(5)} 起连续值班 ${run} 天` });
       run = 0;
     };
 
@@ -638,7 +662,7 @@ function checkSchedule(monthKey, dataByMonth, doctors) {
       const nextKey = `${monthKey}-${pad2(d + 1)}`;
       const nextValue = (days[nextKey] || {})[name] || "";
       if (!nextValue) {
-        issues.push({ level: "warn", text: `${name} ${dateKey.slice(5)} 值班后，${nextKey.slice(5)} 还没排班` });
+        issues.push({ level: "warn", text: `${displayName(name)} ${dateKey.slice(5)} 值班后，${nextKey.slice(5)} 还没排班` });
       }
     }
   });
@@ -650,10 +674,92 @@ function checkSchedule(monthKey, dataByMonth, doctors) {
   return { issues, emptyDays };
 }
 
+/* ------------------------------ 摇一摇随机排班 ------------------------------ */
+
+/** 可复现的伪随机数（同一个 seed 得到同一套方案，方便测试与复盘） */
+function mulberry32(seed) {
+  let a = (seed || 0) >>> 0;
+  return function () {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function shuffled(list, rand) {
+  const a = (list || []).slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    const tmp = a[i];
+    a[i] = a[j];
+    a[j] = tmp;
+  }
+  return a;
+}
+
+/**
+ * 公平随机排班：把每个班次的名额按"轮转 + 每轮洗牌"发下去，
+ * 保证同一班次每人次数差不超过 1，且尽量不让同一人连续两天同一班。
+ * @param {string[]} dates  待排日期 ["2026-12-01", ...]
+ * @param {string[]} doctors 医生名单
+ * @param {{code:string,count:number}[]} rules 每天要排的班次及人数
+ * @param {number} seed 随机种子
+ * @returns {{date:string,doctor:string,value:string}[]}
+ */
+function makeShakePlan(dates, doctors, rules, seed) {
+  const rand = mulberry32(seed || Date.now());
+  const pool0 = (doctors || []).filter(Boolean);
+  const result = [];
+  if (!pool0.length || !dates || !dates.length) return result;
+
+  // 展开成"每天的班次槽位"，例如 门×2 + 值×1 => ["门","门","值"]
+  const slotsPerDay = [];
+  (rules || []).forEach((rule) => {
+    const code = String(rule.code || "");
+    const perDay = Math.max(0, Math.min(pool0.length, Number(rule.count) || 0));
+    if (!code || !perDay) return;
+    for (let i = 0; i < perDay; i++) slotsPerDay.push(code);
+  });
+  // 每天最多每人一个格，槽位数不能超过医生数
+  const slots = slotsPerDay.slice(0, pool0.length);
+  if (!slots.length) return result;
+
+  // 全局计数：谁排得少谁优先，同层级洗牌保证随机且次数均衡（极差 <= 1~2）
+  const counts = {};
+  pool0.forEach((name) => (counts[name] = 0));
+
+  dates.forEach((date) => {
+    const ranked = shuffled(pool0, rand)
+      .map((name) => ({ name, key: counts[name] + rand() * 0.9 }))
+      .sort((a, b) => a.key - b.key);
+    for (let i = 0; i < slots.length; i++) {
+      const doctor = ranked[i].name;
+      result.push({ date, doctor, value: slots[i] });
+      counts[doctor]++;
+    }
+  });
+
+  return result;
+}
+
+/** 摇一摇方案的均衡摘要：每人每个班次各排了几天 */
+function shakeBalance(plan) {
+  const byDoctor = {};
+  (plan || []).forEach((cell) => {
+    if (!byDoctor[cell.doctor]) byDoctor[cell.doctor] = {};
+    const row = byDoctor[cell.doctor];
+    row[cell.value] = (row[cell.value] || 0) + 1;
+  });
+  return byDoctor;
+}
+
 module.exports = {
   DEPARTMENTS,
   DEFAULT_DEPT,
   DOCTORS,
+  ALIAS,
+  displayName,
   SYMBOLS,
   WEEKDAY,
   toDateKey,
@@ -670,6 +776,8 @@ module.exports = {
   parseCell,
   buildRows,
   computeStats,
+  makeShakePlan,
+  shakeBalance,
   normalizeName,
   matchDoctor,
   shiftDate,

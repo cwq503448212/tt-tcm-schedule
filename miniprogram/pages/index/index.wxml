@@ -38,12 +38,15 @@
         <text class="filter-arrow">▾</text>
       </view>
     </picker>
-    <view class="filter-clear" wx:if="{{doctorIndex > 0}}" bindtap="onClearDoctor">显示全部</view>
+    <view class="filter-right">
+      <view class="filter-clear" wx:if="{{doctorIndex > 0}}" bindtap="onClearDoctor">显示全部</view>
+      <view class="shake-btn" bindtap="onGoShake">摇一摇</view>
+    </view>
   </view>
 
   <!-- 今日提示条：完整一周在「我的」 -->
   <view class="today-bar" wx:if="{{myCard}}" bindtap="onGoMine">
-    <text class="tb-name">{{myCard.greeting}}，{{myCard.doctorName}}</text>
+    <text class="tb-name">{{myCard.greeting}}，{{myCard.displayName}}</text>
     <view class="tb-right">
       <text class="tb-item">今天 <text class="{{myCard.today.empty ? 'tb-empty' : myCard.today.cls}}">{{myCard.today.text || '—'}}</text></text>
       <text class="tb-dot">·</text>
@@ -110,7 +113,7 @@
 
         <view class="tr" wx:for="{{week.rows}}" wx:for-item="row" wx:key="name">
           <view class="td name-cell">
-            <text class="doctor-name">{{row.name}}</text>
+            <text class="doctor-name">{{row.nickname}}</text>
           </view>
           <view class="td day-cell cell {{cell.inMonth ? '' : 'is-out'}} {{cell.today ? 'is-today' : ''}}"
                 wx:for="{{row.cells}}" wx:for-item="cell" wx:key="date"

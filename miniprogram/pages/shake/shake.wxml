@@ -1,0 +1,125 @@
+<!--pages/shake/shake.wxml-->
+<view class="page">
+  <!-- 自定义标题栏 -->
+  <view class="nav" style="padding-top:{{statusBarHeight}}px; height:{{navBarHeight}}px;">
+    <view class="nav-back" bindtap="onGoBack">‹</view>
+    <text class="nav-title">摇一摇随机排班</text>
+    <view class="nav-slot"></view>
+  </view>
+
+  <scroll-view class="body" scroll-y="{{true}}">
+    <!-- 配置条件 -->
+    <view class="card">
+      <view class="card-head">
+        <view class="month-pick">
+          <view class="nav-btn" bindtap="onPrevMonth">‹</view>
+          <picker mode="date" fields="month" value="{{month}}" bindchange="onPickMonth">
+            <view class="month-text">{{monthTitle}}</view>
+          </picker>
+          <view class="nav-btn" bindtap="onNextMonth">›</view>
+        </view>
+        <picker mode="selector" range="{{deptNames}}" bindchange="onPickDept">
+          <view class="dept-chip">{{deptName}} · {{doctorCount}}人 ▾</view>
+        </picker>
+      </view>
+
+      <view class="section-label">分配哪些班</view>
+      <view class="class-list">
+        <view class="class-row" wx:for="{{classOptions}}" wx:key="code">
+          <view class="class-check {{item.checked ? 'is-on' : ''}}" data-code="{{item.code}}" bindtap="onToggleClass">
+            <text wx:if="{{item.checked}}">✓</text>
+          </view>
+          <text class="class-sym {{item.cls}}">{{item.display}}</text>
+          <text class="class-name">{{item.label}}</text>
+          <view class="class-count" wx:if="{{item.checked}}">
+            <text class="cc-label">每天</text>
+            <picker mode="selector" range="{{countLabels}}" value="{{item.count - 1}}" data-code="{{item.code}}" bindchange="onCountChange">
+              <view class="cc-picker">{{item.count}} 人 ▾</view>
+            </picker>
+          </view>
+        </view>
+      </view>
+
+      <view class="section-label">排班范围</view>
+      <picker mode="selector" range="{{scopeLabels}}" value="{{scopeIndex}}" bindchange="onPickScope">
+        <view class="scope-pick">{{scopeOptions[scopeIndex].label}} ▾</view>
+      </picker>
+
+      <view class="toggle-row" bindtap="onToggleEmpty">
+        <view class="toggle {{onlyEmpty ? 'is-on' : ''}}"><view class="toggle-dot"></view></view>
+        <text class="toggle-text">只填充空白格（不动已排好的班）</text>
+      </view>
+    </view>
+
+    <!-- 老虎机舞台 -->
+    <view class="stage">
+      <view class="stage-glow"></view>
+      <view class="stage-title">{{rolling ? '摇奖中…' : (hasPlan ? '本次手气' : '准备好了吗')}}</view>
+
+      <view class="reels" wx:if="{{rolling}}">
+        <view class="reel" wx:for="{{reelSymbols}}" wx:key="index">
+          <view class="reel-sym">{{item}}</view>
+          <view class="reel-name">{{reelNames[index] || '?'}}</view>
+        </view>
+      </view>
+
+      <view class="reels" wx:elif="{{hasPlan}}">
+        <view class="reel is-done" wx:for="{{reelRows}}" wx:key="name">
+          <view class="reel-name">{{item.nickname}}</view>
+          <view class="reel-count">{{item.total}} 班</view>
+        </view>
+      </view>
+
+      <view class="stage-idle" wx:else>
+        <view class="idle-icon">摇</view>
+        <view class="idle-tip">摇动手机，或点下方按钮</view>
+      </view>
+
+      <view class="shake-btn {{rolling ? 'is-rolling' : ''}}" bindtap="onShakeTap">
+        <text class="shake-emoji">{{rolling ? '···' : '✳'}}</text>
+        <text class="shake-label">{{rolling ? '摇奖中…' : (hasPlan ? '再摇一次' : '摇一摇')}}</text>
+      </view>
+      <view class="sensor-hint" wx:if="{{sensorOn}}">· 已开启摇动感应 ·</view>
+    </view>
+
+    <!-- 结果预览 -->
+    <view class="card result" wx:if="{{hasPlan}}">
+      <view class="result-head">
+        <text class="result-title">排班预览</text>
+        <text class="result-close" bindtap="onCancelPlan">收起</text>
+      </view>
+      <view class="result-summary">{{planSummary}}</view>
+
+      <view class="preview-grid">
+        <view class="pv-row" wx:for="{{planGroups}}" wx:key="date">
+          <view class="pv-date {{item.isWeekend ? 'is-weekend' : ''}}">
+            <text class="pvd-md">{{item.md}}</text>
+            <text class="pvd-wd">周{{item.weekday}}</text>
+          </view>
+          <view class="pv-cells">
+            <view class="pv-cell" wx:for="{{item.cells}}" wx:for-item="cell" wx:key="doctor">
+              <text class="pv-doctor">{{cell.nickname}}</text>
+              <text class="pv-sym {{cell.cls}}">{{cell.text}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <view class="balance-title">均衡度（每人班次）</view>
+      <view class="balance-row" wx:for="{{balanceRows}}" wx:key="name">
+        <text class="bal-name">{{item.nickname}}</text>
+        <view class="bal-bar"><view class="bal-fill" style="width:{{item.total * 12}}%;"></view></view>
+        <text class="bal-detail">{{item.detail || '—'}}</text>
+      </view>
+
+      <view class="result-actions">
+        <view class="btn btn-ghost" bindtap="onCancelPlan">取消</view>
+        <view class="btn btn-primary {{saving ? 'is-disabled' : ''}}" bindtap="onConfirm">
+          {{saving ? '写入中…' : '确认写入排班表'}}
+        </view>
+      </view>
+    </view>
+
+    <view class="foot-note">公平轮值算法 · 每人次数自动均衡 · 写入前可预览</view>
+  </scroll-view>
+</view>

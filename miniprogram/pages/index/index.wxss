@@ -80,6 +80,21 @@ page {
   margin-left: 8rpx;
 }
 
+/* 摇一摇入口：放在筛选行右侧，强调色 */
+.filter-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+}
+.shake-btn {
+  font-size: 24rpx;
+  color: #ffffff;
+  background: linear-gradient(90deg, #2563eb, #3b82f6);
+  padding: 10rpx 18rpx;
+  border-radius: 26rpx;
+  box-shadow: 0 2rpx 8rpx rgba(37, 99, 235, 0.3);
+}
+
 /* 按医生筛选 */
 .filter-bar {
   flex: 0 0 auto;

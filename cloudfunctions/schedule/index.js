@@ -311,15 +311,81 @@ async function bindDoctor(event, openid, member) {
   return ok({ doctorName });
 }
 
-/* ------------------------------ 排班数据 ------------------------------ */// 批量读取若干科室月份的最新排班（跨月的周需要读取相邻月份）
+/* ------------------------------ 排班数据 ------------------------------ */
+
+// 确保科室月份文档存在：文档不存在时用 add 初始化，若并发重复（duplicate key）则视为已存在
+async function ensureDoc(docId, dept, month) {
+  const existing = await getDoc(docId);
+  if (existing) return true;
+  try {
+    await db.collection(COLLECTION).add({
+      data: { _id: docId, dept, month, days: {}, updatedBy: "", updatedAt: db.serverDate() },
+    });
+    return true;
+  } catch (e) {
+    // 并发下另一个请求可能已创建，重新确认一次
+    return !!(await getDoc(docId));
+  }
+}
+
+// 批量写入：摇一摇一次落库多格。先建文档再逐格字段级更新，避免首次 add 的重复 key 竞态
+async function setCells(event, openid) {
+  const dept = event.dept;
+  const cells = event.cells;
+  if (!isDept(dept)) return fail("dept 参数错误");
+  if (!Array.isArray(cells) || !cells.length) return fail("cells 参数为空");
+  if (cells.length > 400) return fail("一次最多写入 400 格");
+
+  const checked = [];
+  for (let i = 0; i < cells.length; i++) {
+    const cell = cells[i] || {};
+    const month = cell.month;
+    const date = cell.date;
+    const doctor = cell.doctor;
+    const value = typeof cell.value === "string" ? cell.value.trim() : "";
+    if (!isMonthKey(month) || !isDateKey(date) || date.slice(0, 7) !== month || !doctor || doctor.length > 12 || value.length > MAX_VALUE_LEN) {
+      return fail(`第 ${i + 1} 格参数错误`);
+    }
+    checked.push({ month, date, doctor, value });
+  }
+
+  // 按月份去重建文档
+  const months = [];
+  checked.forEach((c) => {
+    if (months.indexOf(c.month) < 0) months.push(c.month);
+  });
+  await ensureCollection(COLLECTION);
+  for (let i = 0; i < months.length; i++) {
+    const okDoc = await ensureDoc(docIdOf(dept, months[i]), dept, months[i]);
+    if (!okDoc) return fail("文档创建失败，请重试");
+  }
+
+  // 同一个月的格子都在一条文档里，合并成一次 update，避免上百次往返
+  const byMonth = {};
+  checked.forEach((c) => {
+    if (!byMonth[c.month]) byMonth[c.month] = {};
+    byMonth[c.month][`days.${c.date}.${c.doctor}`] = c.value ? c.value : _.remove();
+  });
+  let written = 0;
+  for (let i = 0; i < months.length; i++) {
+    const month = months[i];
+    const data = Object.assign({}, byMonth[month], { updatedBy: openid, updatedAt: db.serverDate() });
+    await db.collection(COLLECTION).doc(docIdOf(dept, month)).update({ data });
+    written += Object.keys(byMonth[month]).length;
+  }
+  return ok({ written });
+}
+
+// 批量读取若干科室月份的最新排班（跨月的周需要读取相邻月份）
 async function getMonths(dept, months) {
   if (!isDept(dept)) return fail("dept 参数错误");
   if (!Array.isArray(months) || !months.length) return fail("months 参数为空");
+  const keys = months.filter(isMonthKey);
+  // 并行读取各月份，跨月周不再逐月串行等待
+  const docs = await Promise.all(keys.map((month) => readMonth(dept, month)));
   const result = {};
-  for (let i = 0; i < months.length; i++) {
-    const month = months[i];
-    if (!isMonthKey(month)) continue;
-    const { doc } = await readMonth(dept, month);
+  keys.forEach((month, i) => {
+    const doc = docs[i] && docs[i].doc;
     result[month] = doc
       ? {
           days: doc.days || {},
@@ -327,7 +393,7 @@ async function getMonths(dept, months) {
           updatedBy: doc.updatedBy || "",
         }
       : null;
-  }
+  });
   return ok(result);
 }
 
@@ -350,14 +416,15 @@ async function setCell(event, openid) {
   if (!existing) {
     if (!value) return ok({ dept, month, date, doctor, value: "" });
     await ensureCollection(COLLECTION);
+    // 先建空文档（并发重复视为已存在），再走统一的字段级更新，避免 add 撞主键
+    const ready = await ensureDoc(docId, dept, month);
+    if (!ready) return fail("文档创建失败，请重试");
     await db
       .collection(COLLECTION)
-      .add({
+      .doc(docId)
+      .update({
         data: {
-          _id: docId,
-          dept,
-          month,
-          days: { [date]: { [doctor]: value } },
+          [`days.${date}.${doctor}`]: value,
           updatedBy: openid,
           updatedAt: db.serverDate(),
         },
@@ -410,6 +477,10 @@ exports.main = async (event) => {
       case "setCell": {
         await requireApproved(openid);
         return await setCell(event, openid);
+      }
+      case "setCells": {
+        await requireApproved(openid);
+        return await setCells(event, openid);
       }
       default:
         return fail(`未知 action: ${event.action}`);

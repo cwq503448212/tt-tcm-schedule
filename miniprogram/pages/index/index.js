@@ -16,6 +16,7 @@ const {
   buildMyCard,
   checkSchedule,
   computeStats,
+  displayName,
 } = require("../../utils/schedule");
 const { measureExport, drawExport } = require("../../utils/export-image");
 const {
@@ -49,7 +50,7 @@ Page({
     deptOptions: DEPARTMENTS.map((d) => d.name),
     deptIndex: 0,
     deptId: DEFAULT_DEPT,
-    doctorOptions: ["全部医生"].concat(DEPARTMENTS[0].doctors),
+    doctorOptions: ["全部医生"].concat(DEPARTMENTS[0].doctors.map(displayName)),
     doctorIndex: 0,
     legend: SYMBOLS.map((s) => ({ code: s.code, display: s.display, label: s.label, cls: s.cls })),
     legendShow: false,
@@ -192,7 +193,7 @@ Page({
     if (!doctors.length) {
       emptyText = `「${DEPARTMENTS[this.data.deptIndex].name}」还没有配置医生名单`;
     } else if (this.data.doctorIndex > 0) {
-      emptyText = `${doctors[this.data.doctorIndex - 1]}本月还没有排班`;
+      emptyText = `${displayName(doctors[this.data.doctorIndex - 1])}本月还没有排班`;
     } else {
       emptyText = "本月还没有排班，点击任意单元格开始录入";
     }
@@ -268,6 +269,11 @@ Page({
   },
 
   /** 点击提示条进「我的」看完整一周 */
+  /** 进入摇一摇随机排班（炫技页） */
+  onGoShake() {
+    wx.navigateTo({ url: "/pages/shake/shake" });
+  },
+
   onGoMine() {
     wx.switchTab({ url: "/pages/mine/mine" });
   },
@@ -329,7 +335,7 @@ Page({
       deptIndex: idx,
       deptId: dept.id,
       doctorIndex: 0,
-      doctorOptions: ["全部医生"].concat(dept.doctors),
+      doctorOptions: ["全部医生"].concat(dept.doctors.map(displayName)),
     });
     // 先清掉上一个科室的数据，避免加载期间显示串科
     this.daysMap = {};
@@ -372,7 +378,7 @@ Page({
     this.setData({
       panel: {
         show: true,
-        title: `${cell.date.slice(5)} 周${day.weekday} · ${row.name}`,
+        title: `${cell.date.slice(5)} 周${day.weekday} · ${row.nickname}`,
         input: cell.value,
         desc: describeValue(cell.value),
         descError: false,
@@ -517,7 +523,7 @@ Page({
     return {
       deptName: dept.name,
       monthTitle: this.data.monthTitle,
-      scopeText: this.data.doctorIndex > 0 ? doctors[0] : `全部医生（${doctors.length} 人）`,
+      scopeText: this.data.doctorIndex > 0 ? displayName(doctors[0]) : `全部医生（${doctors.length} 人）`,
       weeks: this.data.weeks,
       stats: computeStats(this.data.month, this.daysMap, doctors),
       legend: this.data.legend,
