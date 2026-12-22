@@ -61,8 +61,8 @@ Page({
     // 老虎机动画
     rolling: false,
     reelSymbols: [],
-    reelDoctors: [], // 真名，写入用
-    reelNames: [], // 昵称，转盘动画显示用
+    reelDoctors: [], // 医生代号（昵称），写入用
+    reelNames: [], // 昵称，转盘动画显示用（与代号一致）
     // 结果预览
     plan: [],
     planGroups: [],
@@ -311,7 +311,7 @@ Page({
     const total = 18; // 约 1.1 秒
     this.reelTimer = setInterval(() => {
       tick++;
-      // 滚动显示随机的 医生×班次 组合（真名留底，昵称上屏）
+      // 滚动显示随机的 医生×班次 组合（昵称代号留底并上屏）
       const reelDoctors = symbols.map(() => doctors[Math.floor(Math.random() * doctors.length)]);
       this.setData({ reelDoctors, reelNames: reelDoctors.map(displayName) });
       if (tick >= total) {

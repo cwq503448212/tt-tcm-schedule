@@ -6,7 +6,7 @@
 
 // 科室列表：doctors 为空表示该科室还没配置医生，表格只有日期没有医生行
 const DEPARTMENTS = [
-  { id: "digest", name: "消化内科", doctors: ["杨铭", "王一博", "许鑫", "王琼琼", "金钦毅", "郑普宇", "袁菁"] },
+  { id: "digest", name: "消化内科", doctors: ["铭铭", "博博", "鑫鑫", "琼琼", "毅毅", "宇宇", "菁菁"] },
   { id: "cardio", name: "心血管内科", doctors: [] },
   { id: "resp", name: "呼吸内科", doctors: [] },
   { id: "neuro", name: "神经内科", doctors: [] },
@@ -22,23 +22,11 @@ const DEFAULT_DEPT = DEPARTMENTS[0].id;
 const DOCTORS = DEPARTMENTS[0].doctors;
 
 /**
- * 昵称映射：真名 → 展示昵称（叠字亲切版）
- * 关键约定：真名仍是数据库主键和存储值，本表只用于"显示层"翻译。
- * 已排的班、认领、写入、多人协作全部走真名，改名绝不影响历史数据。
+ * 医生名单、数据库主键和展示统一使用昵称代号。
+ * displayName 保留为展示层统一入口；新增医生若用其他代号，会原样显示。
  */
-const ALIAS = {
-  杨铭: "铭铭",
-  王一博: "博博",
-  许鑫: "鑫鑫",
-  王琼琼: "琼琼",
-  金钦毅: "毅毅",
-  郑普宇: "宇宇",
-  袁菁: "菁菁",
-};
-
-/** 把真名翻译成昵称；不在映射表里的名字原样返回（安全兜底） */
 function displayName(name) {
-  return (name && ALIAS[name]) || name || "";
+  return name || "";
 }
 
 // 符号字典：code 为存储值，display 为展示值，label 为释义
@@ -304,7 +292,7 @@ function buildMyCard(doctorName, dataByMonth, today) {
   }
 
   return {
-    doctorName, // 真名：syncCard 比对用，勿改为昵称
+    doctorName, // 医生代号（昵称）：syncCard 比对用，勿改动
     displayName: displayName(doctorName), // 昵称：仅供显示
     greeting: greetText(),
     today: pick(today_),
@@ -370,7 +358,7 @@ function parseCell(raw) {
 /**
  * 把 weeks 与数据库数据合并成可直接渲染的结构
  * @param weeks buildWeeks 的结果
- * @param dataByMonth { "2026-12": { days: { "2026-12-21": { 杨铭: "门/休" } } } }
+ * @param dataByMonth { "2026-12": { days: { "2026-12-21": { 铭铭: "门/休" } } } }
  */
 function buildRows(weeks, dataByMonth, doctors) {
   const names = doctors || DOCTORS;
@@ -385,7 +373,7 @@ function buildRows(weeks, dataByMonth, doctors) {
     days: week.days,
     rows: names.map((name, rowIdx) => ({
       idx: rowIdx,
-      name, // 真名：写入主键，勿改为昵称
+      name, // 医生代号（昵称）：写入主键，勿改动
       nickname: displayName(name), // 昵称：仅供显示
       cells: week.days.map((day, colIdx) => {
         const monthDoc = map[day.month];
@@ -537,7 +525,7 @@ function buildBoard(monthKey, dataByMonth, doctors) {
     });
 
     return {
-      name, // 真名：与 myName 比较高亮"我"，勿改为昵称
+      name, // 医生代号（昵称）：与 myName 比较高亮"我"，勿改动
       nickname: displayName(name), // 昵称：仅供显示
       items,
       total,
@@ -758,7 +746,6 @@ module.exports = {
   DEPARTMENTS,
   DEFAULT_DEPT,
   DOCTORS,
-  ALIAS,
   displayName,
   SYMBOLS,
   WEEKDAY,

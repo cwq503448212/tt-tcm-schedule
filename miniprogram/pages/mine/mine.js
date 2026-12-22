@@ -95,7 +95,7 @@ Page({
   /** 身份区：姓名、头像首字、审核状态 */
   applyProfile(doctorName) {
     const auth = currentAuth() || {};
-    // 真名用于内部匹配，昵称用于显示；未认领时用申请姓名
+    // 医生代号（昵称）同时用于内部匹配与显示；未认领时用申请姓名
     const nickname = doctorName ? toNickname(doctorName) : auth.name || "未认领";
     this.setData({
       nickname,
